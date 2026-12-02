@@ -1,5 +1,5 @@
-# setup-putte.ps1 - one-time setup: get Putte from GitHub, install it on this PC, and
-# register a daily task that keeps it updated automatically from the putte-news branch.
+# setup-putte.ps1 - one-time setup: get Putte from GitHub, install it on this PC, make it
+# start with Windows, and register a daily task that keeps it updated from the putte-news branch.
 # Run as Administrator:
 #   powershell -ExecutionPolicy Bypass -File setup-putte.ps1
 $ErrorActionPreference = "Stop"
@@ -31,7 +31,7 @@ if (-not (Test-Path "$src\.git")) {
 }
 Write-Host "Repo ready in $src"
 
-# 3. install
+# 3. install or update the app in C:\kastrup
 if (Test-Path "$dst\kastrup.py") {
     # already installed: just update the files and restart
     & "$src\update-putte.ps1"
@@ -49,28 +49,28 @@ if (Test-Path "$dst\kastrup.py") {
     }
     py -m pip install --upgrade -r "$dst\requirements.txt"
     py -m playwright install chromium
-
-    # desktop + startup shortcuts (same as the old installer)
-    $ws = New-Object -ComObject WScript.Shell
-    $desk = [Environment]::GetFolderPath("Desktop")
-    foreach ($s in @(@("Putte", "Kastrup.bat"), @("Putte setup", "Kastrup_Setup.bat"), @("Putte update", "Kastrup_Update.bat"))) {
-        $l = $ws.CreateShortcut("$desk\$($s[0]).lnk")
-        $l.TargetPath = "$dst\$($s[1])"; $l.WorkingDirectory = $dst; $l.Save()
-    }
-    Set-Content -Path "$desk\Putte settings.url" -Value "[InternetShortcut]`r`nURL=https://localhost:8770/settings`r`n" -Encoding ASCII
-    $startup = [Environment]::GetFolderPath("Startup")
-    $l = $ws.CreateShortcut("$startup\Putte.lnk")
-    $l.TargetPath = "$dst\Kastrup.bat"; $l.WorkingDirectory = $dst; $l.WindowStyle = 7; $l.Save()
-
-    # open the console port once (asks for admin)
-    netsh advfirewall firewall delete rule name=Putte-console >$null 2>&1
-    netsh advfirewall firewall add rule name=Putte-console dir=in action=allow protocol=TCP localport=8770 | Out-Null
-
     Start-Process -FilePath "py" -ArgumentList "kastrup.py" -WorkingDirectory $dst -WindowStyle Minimized
     Write-Host "Putte installed in $dst and started. Edit $dst\kastrup.env (room name, calendar link, PIN), then open the console: the TV shows the address."
 }
 
-# 4. daily automatic update from GitHub (runs update-putte.ps1 every morning)
+# 4. shortcuts on the desktop and START WITH WINDOWS (idempotent - always ensured)
+$ws = New-Object -ComObject WScript.Shell
+$desk = [Environment]::GetFolderPath("Desktop")
+foreach ($s in @(@("Putte", "Kastrup.bat"), @("Putte setup", "Kastrup_Setup.bat"), @("Putte update", "Kastrup_Update.bat"))) {
+    $l = $ws.CreateShortcut("$desk\$($s[0]).lnk")
+    $l.TargetPath = "$dst\$($s[1])"; $l.WorkingDirectory = $dst; $l.Save()
+}
+Set-Content -Path "$desk\Putte settings.url" -Value "[InternetShortcut]`r`nURL=https://localhost:8770/settings`r`n" -Encoding ASCII
+$startup = [Environment]::GetFolderPath("Startup")
+$l = $ws.CreateShortcut("$startup\Putte.lnk")
+$l.TargetPath = "$dst\Kastrup.bat"; $l.WorkingDirectory = $dst; $l.WindowStyle = 7; $l.Save()
+Write-Host "Shortcuts created. Putte now starts with Windows (Startup folder: Putte.lnk)."
+
+# 5. open the console port in the firewall (asks for admin once)
+netsh advfirewall firewall delete rule name=Putte-console >$null 2>&1
+netsh advfirewall firewall add rule name=Putte-console dir=in action=allow protocol=TCP localport=8770 | Out-Null
+
+# 6. daily automatic update from GitHub (runs update-putte.ps1 every morning)
 $task = "Putte daily update"
 $tr = "powershell -NoProfile -ExecutionPolicy Bypass -File C:\putte-src\update-putte.ps1"
 schtasks /Create /TN $task /TR $tr /SC DAILY /ST 08:00 /F | Out-Null
