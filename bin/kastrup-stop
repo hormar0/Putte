@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/bash
+if pkill -f "python kastrup.py"; then echo "Kastrup stopped."; else echo "Kastrup wasn't running."; fi
+termux-wake-unlock 2>/dev/null
+exit 0

@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Open Kastrup's settings page
+PORT=$(sed -n 's/^KASTRUP_PORT="\{0,1\}\([0-9][0-9]*\)"\{0,1\}.*/\1/p' "$HOME/kastrup/kastrup.env" 2>/dev/null | tail -1)
+termux-open-url "http://127.0.0.1:${PORT:-8770}/settings"

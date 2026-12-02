@@ -1,0 +1,3 @@
+#!/data/data/com.termux/files/usr/bin/bash
+LOG="$HOME/kastrup/data/kastrup.log"
+if [ -f "$LOG" ]; then tail -n "${1:-40}" "$LOG"; else echo "There's no log yet. Start Kastrup with: kastrup"; fi
