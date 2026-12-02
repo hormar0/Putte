@@ -78,3 +78,21 @@ The console says what happened and what to do, with a button for it (Sign in, Op
 
 ## Where things are
 `data/putte.log` — what happened. `putte.env` — room settings. The Teams button selectors (bar mode) sit at the top of the Teams section in `putte.py`.
+
+
+## Branch `putte-news`
+
+This branch adds the full app code (`app/`, `bin/`) on top of the installers, with two changes in the console:
+
+* **News tab** next to Now / Day / Week: business-news headlines from Reuters and CIO.com (`/api/news`, cached 5 minutes).
+* **Click a meeting to open it directly in Teams** (Now list, Day timeline, Week grid): on the tablet it opens the Teams app at that meeting via deep link; on the bar it joins that meeting on the TV.
+
+### Install from git on the bar PC (Windows)
+
+```
+git clone -b putte-news https://github.com/hormar0/Putte.git C:\putte-src
+cd C:\putte-src
+Install_Putte.bat
+```
+
+Copy `app/static/icon-192.png` and `icon-512.png` from your existing Kastrup.zip if the icons are missing (git here carries text files only).
