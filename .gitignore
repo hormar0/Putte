@@ -1,6 +1,6 @@
 # keys, sign-ins and room data never go in the repository
-kastrup.env
-app/kastrup.env
+putte.env
+app/putte.env
 *.env
 !*.env.example
 app/data/
