@@ -1421,3 +1421,2121 @@ class Room:
                 self.fail(KastrupError("browser_down", detail=self.browser_error), "starting the TV browser")
         while True:
             try:
+                name, args, done, box = self.q.get(timeout=2)
+            except queue.Empty:
+                try:
+                    self._poll()
+                except Exception as e:
+                    as_kastrup_error(e, "meeting check")
+                continue
+            try:
+                if MODE == "bar" and not NO_BROWSER and name not in ("close", "volume", "tv") and not self._alive():
+                    self._revive()
+                box["res"] = getattr(self, "_" + name)(*args)
+            except Exception as e:
+                box["err"] = as_kastrup_error(e, name)
+            finally:
+                done.set()
+
+    def _alive(self):
+        try:
+            return self.page is not None and not self.page.is_closed()
+        except Exception:
+            return False
+
+    def _revive(self):
+        """The TV browser was closed or crashed: start it again once, then carry on."""
+        warn("TV browser is not running - starting it again")
+        try:
+            self._close()
+        except Exception:
+            self.ctx = self.page = self.pw = None
+        try:
+            self._start_browser()
+            self.browser_error = None
+        except Exception as e:
+            self.browser_error = str(e).splitlines()[0][:200]
+            raise KastrupError("browser_down", detail=self.browser_error)
+
+    def _start_browser(self, show_home=True):
+        from playwright.sync_api import sync_playwright
+        self.pw = sync_playwright().start()
+        args = ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream",
+                "--disable-blink-features=AutomationControlled", "--no-first-run",
+                "--noerrdialogs", "--hide-crash-restore-bubble", "--disable-session-crashed-bubble"]
+        if not WINDOWED and not HEADLESS:
+            args.append("--kiosk")
+        if cfg("KASTRUP_SCREEN_X"):
+            args.append("--window-position=%s,0" % cfg("KASTRUP_SCREEN_X"))
+        kw = dict(user_data_dir=PROFILE, headless=HEADLESS, ignore_https_errors=True,
+                  args=args, ignore_default_args=["--enable-automation"])
+        if HEADLESS:
+            kw["viewport"] = {"width": 1920, "height": 1080}
+        else:
+            kw["no_viewport"] = True
+        channel = cfg("KASTRUP_BROWSER", "msedge" if WINDOWS else "chrome")
+        try:
+            if channel == "chromium":
+                raise RuntimeError("bundled chromium requested")
+            self.ctx = self.pw.chromium.launch_persistent_context(channel=channel, **kw)
+        except Exception as e:
+            log("browser channel %s unavailable (%s) - using Playwright Chromium" % (channel, str(e).splitlines()[0][:120]))
+            self.ctx = self.pw.chromium.launch_persistent_context(**kw)
+        for origin in ("https://teams.microsoft.com", "https://teams.live.com"):
+            try:
+                self.ctx.grant_permissions(["microphone", "camera"], origin=origin)
+            except Exception:
+                pass
+        self.page = self.ctx.pages[0] if self.ctx.pages else self.ctx.new_page()
+        if show_home:
+            self._home()
+        log("browser ready (%s)" % ("headless" if HEADLESS else "on screen"))
+
+    # -- Spotify sign-in shown in the TV browser on the bar
+    def _spotify_login(self, url):
+        if not self.page or not self.ctx:
+            import webbrowser
+            webbrowser.open(url)
+            return
+        self._sp_page = self.ctx.new_page()
+        self._sp_page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        self._sp_page.bring_to_front()
+
+    def _spotify_done(self):
+        p = getattr(self, "_sp_page", None)
+        if p:
+            try:
+                p.close()
+            except Exception:
+                pass
+            self._sp_page = None
+        if self.page:
+            try:
+                self.page.bring_to_front()
+            except Exception:
+                pass
+
+    # -- video on the TV between meetings (Reuters by default)
+    def _watch(self, name, url):
+        if self.s["phase"] != "idle":
+            raise KastrupError("bad_request", detail="a meeting is on")
+        if not self.page:
+            self._set(watching={"name": name, "url": url, "since": time.time(), "playing": True})
+            return  # preview / no browser
+        log("video on the TV: %s" % url)
+        self.page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        self._set(watching={"name": name, "url": url, "since": time.time(), "playing": False})
+        # cookie banner: only what the page needs
+        self._click_any(['#onetrust-reject-all-handler', 'button:has-text("Reject All")', 'button:has-text("Reject all")',
+                         'button:has-text("Avvisa alla")', 'button:has-text("Only necessary")'], timeout=6)
+        end = time.time() + 20
+        while time.time() < end:
+            try:
+                ok = self.page.evaluate("""() => { const v = [...document.querySelectorAll('video')].find(x => x.getClientRects().length);
+                    if (!v) return false; v.muted = false; v.play().catch(() => {});
+                    (v.closest('[class*="player" i]') || v).scrollIntoView({block: 'center'}); return true; }""")
+            except Exception:
+                ok = False
+            if ok:
+                break
+            # no player yet: open the first video on the page
+            self._click_any(['[data-testid*="video" i] a', 'a[href*="/video/watch/"]', 'button[aria-label*="Play" i]'], timeout=2)
+            time.sleep(1)
+        self._set(watching=dict(self.s["watching"] or {}, playing=True))
+
+    def _watch_pause(self):
+        if not self.s.get("watching"):
+            return
+        playing = True
+        if self.page:
+            try:
+                playing = self.page.evaluate("""() => { const v = [...document.querySelectorAll('video')].find(x => x.getClientRects().length);
+                    if (!v) return null; if (v.paused) { v.play().catch(() => {}); return true; } v.pause(); return false; }""")
+            except Exception:
+                playing = None
+            if playing is None:
+                self.page.keyboard.press("k")  # most players: k = play/pause
+                playing = not self.s["watching"].get("playing")
+        self._set(watching=dict(self.s["watching"], playing=bool(playing)))
+
+    def _watch_stop(self):
+        if self.s.get("watching"):
+            log("video on the TV stopped")
+        self._set(watching=None)
+        if self.s["phase"] == "idle":
+            self._home()
+
+    def _home(self):
+        if self.page:
+            try:
+                self.page.goto("%s://127.0.0.1:%d/tv" % (SCHEME, PORT), wait_until="domcontentloaded", timeout=15000)
+            except Exception as e:
+                log("idle screen: %s" % e)
+
+    def _first(self, selectors):
+        for sel in selectors:
+            try:
+                loc = self.page.locator(sel).first
+                if loc.count() and loc.is_visible():
+                    return loc
+            except Exception:
+                continue
+        return None
+
+    def _click_any(self, selectors, timeout):
+        end = time.time() + timeout
+        while time.time() < end:
+            loc = self._first(selectors)
+            if loc:
+                try:
+                    loc.click(timeout=3000)
+                    return True
+                except Exception:
+                    pass
+            time.sleep(0.4)
+        return False
+
+    def _clear_in_the_way(self):
+        """Answer whatever Teams or the Microsoft sign-in put between the room and the meeting. True if it clicked."""
+        choice = DEVICE_ADD if cfg("KASTRUP_OTHER_DEVICE", "transfer").lower() == "add" else DEVICE_TRANSFER
+        loc = self._first(choice)
+        if loc:
+            try:
+                loc.click(timeout=3000)
+                log("Teams asked how to join on this device: chose %s" % ("add this device" if choice is DEVICE_ADD else "transfer to this device"))
+                return True
+            except Exception:
+                pass
+        host = urllib.parse.urlparse(self.page.url or "").netloc
+        if host.endswith(("login.microsoftonline.com", "login.live.com", "login.microsoft.com")):
+            if self._first(['input[type="password"]']):
+                return False  # a password is needed: that's for Kastrup setup, not something to guess
+            loc = self._first(SIGNIN_STEPS)
+            if loc:
+                try:
+                    loc.click(timeout=3000)
+                    log("Microsoft sign-in step answered at %s" % host)
+                    return True
+                except Exception:
+                    pass
+        return False
+
+    LOGIN_HOSTS = ("login.microsoftonline.com", "login.live.com", "login.microsoft.com", "login.windows.net")
+
+    def _on_signin(self):
+        host = urllib.parse.urlparse(self.page.url or "").netloc
+        return host.endswith(self.LOGIN_HOSTS) or bool(self._first(['input[name="loginfmt"]', 'input[type="password"]']))
+
+    def _wait_for_signin(self):
+        """Teams wants a sign-in. Keep it on the screen, fill in the account, and carry on once it's done."""
+        account = cfg("KASTRUP_TEAMS_ACCOUNT")
+        log("Teams asks for a sign-in: waiting for it on the Lenovo")
+        self._set(signin=True, notice={"msg": "Teams wants you to sign in on the Lenovo. Kastrup joins as soon as you're done.", "at": time.time()})
+        try:
+            self.page.bring_to_front()
+        except Exception:
+            pass
+        filled = False
+        end = time.time() + float(cfg("KASTRUP_SIGNIN_WAIT", "300"))
+        try:
+            while time.time() < end:
+                if not self._on_signin():
+                    log("signed in to Teams again")
+                    return True
+                self._clear_in_the_way()  # account picker, "stay signed in?"
+                box = self._first(['input[name="loginfmt"]', 'input[type="email"]'])
+                if box and account and not filled:
+                    try:
+                        if not (box.input_value() or "").strip():
+                            box.fill(account)
+                            self._click_any(['#idSIButton9', 'input[type="submit"]'], timeout=3)
+                        filled = True
+                    except Exception:
+                        pass
+                time.sleep(1)
+            return False
+        finally:
+            self._set(signin=False)
+
+    def _join_now(self, timeout):
+        """Press Join now, answering anything Teams shows first."""
+        end = time.time() + timeout
+        while time.time() < end:
+            self._clear_in_the_way()
+            loc = self._first(JOIN_NOW)
+            if loc:
+                try:
+                    loc.click(timeout=3000)
+                    return True
+                except Exception:
+                    pass
+            if self._first(HANGUP[:3]):
+                return True  # Teams went straight into the meeting
+            if self._on_signin() and not self._first(SIGNIN_STEPS):
+                return "signin"
+            time.sleep(0.5)
+        return False
+
+    def _read_av(self):
+        if not self.page:
+            return None
+        try:
+            r = self.page.evaluate(READ_AV)
+        except Exception:
+            return None
+        upd = {}
+        if r.get("mic"):
+            upd["mic"] = not any(w in r["mic"] for w in ("unmute", "slå på mikrofon", "sätt på mikrofon", "aktivera ljud"))
+        if r.get("cam"):
+            upd["cam"] = not any(w in r["cam"] for w in ("turn camera on", "turn on camera", "starta kamera", "slå på kamera", "sätt på kamera"))
+        if upd:
+            self._set(**upd)
+        return r
+
+    def _poll(self):
+        if self.s["phase"] != "in" or not self.page or self.s.get("sim"):
+            return
+        r = self._read_av()
+        if r is None:
+            return
+        self._gone = 0 if r.get("hang") else self._gone + 1
+        if self._gone >= 3:  # the meeting ended on its own
+            log("meeting ended")
+            self._set(phase="idle", title="", hand=False, notice={"msg": "The meeting has ended", "at": time.time()})
+            self._gone = 0
+            self._home()
+
+    # -- actions (run on the worker thread)
+    def _join(self, url, title, simulate=False):
+        if simulate or not self.page:
+            self._set(phase="in", title=title, since=time.time(), mic=True, cam=True, hand=False, sim=True)
+            return
+        self._set(phase="joining", title=title, since=time.time(), hand=False, sim=False, watching=None)
+        try:
+            # 1st try: straight into the Teams web app; 2nd try: the meeting link as sent, through Teams' own launcher page
+            targets = [web_join_url(url)]
+            if targets[0] != url:
+                targets.append(url)
+            teams_link = urllib.parse.urlparse(url).netloc.endswith(TEAMS_HOSTS)
+            joined, where = False, ""
+            signed_in_again = False
+            for n, target in enumerate(targets, 1):
+                log("joining %s (try %d): opening Teams" % (title, n))
+                self.page.goto(target, wait_until="domcontentloaded", timeout=45000)
+                self._click_any(LAUNCHER, timeout=8)
+                self._click_any(PREJOIN_EXTRA, timeout=2)
+                got = self._join_now(timeout=45 if n < len(targets) else 60)
+                if got == "signin" and not signed_in_again:
+                    if not self._wait_for_signin():
+                        self._snapshot("join-signin")
+                        raise KastrupError("teams_signin", detail="nobody finished the sign-in at %s" % self._where())
+                    signed_in_again = True
+                    self.page.goto(target, wait_until="domcontentloaded", timeout=45000)  # back to the meeting
+                    self._click_any(LAUNCHER, timeout=8)
+                    self._click_any(PREJOIN_EXTRA, timeout=2)
+                    got = self._join_now(timeout=60)
+                if got is True:
+                    joined = True
+                    break
+                where = self._where()
+                host = urllib.parse.urlparse(self.page.url or "").netloc
+                if teams_link and host and not host.endswith(TEAMS_HOSTS):
+                    self._snapshot("join-signin")
+                    raise KastrupError("teams_signin", detail="Teams sent the browser to %s" % where)
+                if self._first(['input[type="email"]', 'input[name="loginfmt"]', 'input[type="password"]']):
+                    self._snapshot("join-signin")
+                    raise KastrupError("teams_signin", detail="sign-in form at %s" % where)
+                log("joining %s (try %d): no Join now button at %s" % (title, n, where))
+            if not joined:
+                shot = self._snapshot("join-failed")
+                raise KastrupError("teams_join", detail="no Join now button; stopped at %s%s" % (where, "; screenshot " + shot if shot else ""))
+            end = time.time() + 120
+            while time.time() < end and not self._first(HANGUP[:3]):
+                self._clear_in_the_way()  # e.g. "how do you want to join on this device?" after Join now
+                if self._on_signin() and not self._first(SIGNIN_STEPS) and not self._wait_for_signin():
+                    raise KastrupError("teams_signin", detail="nobody finished the sign-in at %s" % self._where())
+                time.sleep(0.5)  # lobby or connecting
+            self._gone = 0
+            self._set(phase="in", since=time.time())
+            self._read_av()
+            log("joined %s" % title)
+        except Exception as e:
+            self._set(phase="idle", title="")
+            if not isinstance(e, KastrupError):
+                e = KastrupError("teams_join", detail="%s: %s" % (type(e).__name__, str(e).splitlines()[0][:200]))
+            self.fail(e, "joining %s" % title)
+            self._home()
+
+    def _where(self):
+        """Page title and address, for the log when a step doesn't go through."""
+        try:
+            title = (self.page.title() or "").strip()
+        except Exception:
+            title = ""
+        u = urllib.parse.urlparse(self.page.url or "")
+        return "%s (%s%s)" % (title or "untitled page", u.netloc, u.path[:40])
+
+    def _snapshot(self, name):
+        """A picture of what the TV browser showed, saved next to the log."""
+        try:
+            path = os.path.join(DATA, "%s.png" % name)
+            self.page.screenshot(path=path)
+            return path
+        except Exception:
+            return ""
+
+    def _mic(self):
+        if self.s.get("sim") or not self.page:
+            self._set(mic=not self.s["mic"])
+            return
+        want = not self.s["mic"]
+        loc = self._first(MIC)
+        if loc:
+            loc.click(timeout=3000)
+        else:
+            self.page.keyboard.press("Control+Shift+M")
+        time.sleep(0.4)
+        if self._read_av() is None or not self._first(MIC):
+            self._set(mic=want)
+
+    def _camera(self):
+        if self.s.get("sim") or not self.page:
+            self._set(cam=not self.s["cam"])
+            return
+        loc = self._first(CAM)
+        if not loc:
+            raise KastrupError("teams_control", detail="camera button")
+        loc.click(timeout=3000)
+        time.sleep(0.4)
+        self._read_av()
+
+    def _hand(self):
+        if self.page and not self.s.get("sim"):
+            self.page.keyboard.press("Control+Shift+K")
+        self._set(hand=not self.s["hand"])
+
+    def _leave(self):
+        title = self.s["title"]
+        if self.page and not self.s.get("sim"):
+            self._set(phase="leaving")
+            if not self._click_any(HANGUP, timeout=4):
+                log("leave button not found - going home anyway")
+            time.sleep(1.5)
+            self._home()
+        self._set(phase="idle", title="", hand=False, sim=False)
+        log("left %s" % title)
+
+    def _volume(self, value):
+        self._set(vol=self.audio.set(value))
+
+    def _tv(self, on):
+        self.tv.power(on)
+
+    def _close(self):
+        if self.ctx:
+            self.ctx.close()
+        if self.pw:
+            self.pw.stop()
+        self.ctx = self.page = self.pw = None
+
+    def _teams_login(self):
+        if not self.page:
+            raise KastrupError("browser_down")
+        self.page.goto("https://teams.microsoft.com/v2/", wait_until="domcontentloaded", timeout=45000)
+
+
+room = None  # created in main()
+
+
+# ---------------------------------------------------------------- Google Docs (drive.file) + speaker-notes agent
+
+GOOGLE_TOKEN = os.path.join(DATA, "google_token.json")
+NOTES_FILE = os.path.join(DATA, "speaker_notes.json")
+NOTES_FOLDER = "Kastrup speaker notes"
+
+
+class Google:
+    """Google sign-in for devices (a code you enter at google.com/device) and Drive uploads that become Google Docs.
+    Scope drive.file: Kastrup only ever sees the files it creates."""
+    SCOPE = "https://www.googleapis.com/auth/drive.file openid email"
+    DEVICE_URL = "https://oauth2.googleapis.com/device/code"
+    TOKEN_URL = "https://oauth2.googleapis.com/token"
+    API = "https://www.googleapis.com"
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.pending = None
+        try:
+            self.tok = json.load(open(GOOGLE_TOKEN, encoding="utf-8"))
+        except Exception:
+            self.tok = {}
+
+    @staticmethod
+    def creds():
+        return cfg("GOOGLE_CLIENT_ID"), cfg("GOOGLE_CLIENT_SECRET")
+
+    @property
+    def ready(self):
+        return bool(self.creds()[0] and self.tok.get("refresh_token"))
+
+    def _post(self, url, data):
+        req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode(), method="POST")
+        try:
+            return http_json(req, timeout=20, retries=1)
+        except HttpFailure as e:
+            try:
+                return json.loads(e.body or "{}")
+            except ValueError:
+                return {"error": "http_%s" % e.status}
+
+    def _store(self, r):
+        email = self.tok.get("email", "")
+        if r.get("id_token"):
+            try:
+                import base64
+                part = r["id_token"].split(".")[1]
+                email = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))).get("email", email)
+            except Exception:
+                pass
+        self.tok = {"access_token": r["access_token"], "refresh_token": r.get("refresh_token", self.tok.get("refresh_token")),
+                    "expires_at": time.time() + int(r.get("expires_in", 3600)), "email": email}
+        tmp = GOOGLE_TOKEN + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.tok, f)
+        os.replace(tmp, GOOGLE_TOKEN)
+
+    def begin(self):
+        cid, secret = self.creds()
+        if not cid or not secret:
+            raise KastrupError("google_not_set")
+        f = self._post(self.DEVICE_URL, {"client_id": cid, "scope": self.SCOPE})
+        if "device_code" not in f:
+            desc = (f.get("error_description") or f.get("error") or "no answer")[:200]
+            if f.get("error") in ("invalid_client", "unauthorized_client"):
+                raise KastrupError("settings", "Google doesn't accept that client. It must be the type 'TVs and Limited Input devices'.", detail=desc)
+            raise KastrupError("google_error", detail=desc)
+        self.pending = {"code": f["user_code"], "url": f.get("verification_url") or "https://www.google.com/device",
+                        "expires": time.time() + int(f.get("expires_in", 1800)), "error": None}
+        pend = self.pending
+
+        def wait():
+            interval, end = int(f.get("interval", 5)), time.time() + int(f.get("expires_in", 1800))
+            try:
+                while time.time() < end and self.pending is pend:
+                    time.sleep(interval)
+                    r = self._post(self.TOKEN_URL, {
+                        "client_id": cid, "client_secret": secret, "device_code": f["device_code"],
+                        "grant_type": "urn:ietf:params:oauth:grant-type:device_code"})
+                    if "access_token" in r:
+                        self._store(r)
+                        self.pending = None
+                        log("Google Docs connected (%s)" % self.tok.get("email", ""))
+                        return
+                    err = r.get("error")
+                    if err == "authorization_pending":
+                        continue
+                    if err == "slow_down":
+                        interval += 5
+                        continue
+                    pend["error"] = "Google stopped the connection: %s" % (r.get("error_description") or err)
+                    return
+                if self.pending is pend:
+                    pend["error"] = "The code expired. Tap Connect for a new one."
+            except KastrupError as e:
+                pend["error"] = "%s %s" % (record(e, "Google connect").message, e.hint)
+        threading.Thread(target=wait, name="google-connect", daemon=True).start()
+        return pend
+
+    def status(self):
+        pend = self.pending
+        if pend and pend["expires"] < time.time():
+            pend = self.pending = None
+        return {"set": all(self.creds()), "connected": self.ready, "email": self.tok.get("email") if self.ready else None, "pending": pend}
+
+    def disconnect(self):
+        self.tok, self.pending = {}, None
+        if os.path.exists(GOOGLE_TOKEN):
+            os.remove(GOOGLE_TOKEN)
+
+    def token(self, force=False):
+        cid, secret = self.creds()
+        if not cid or not secret:
+            raise KastrupError("google_not_set")
+        if not self.tok.get("refresh_token"):
+            raise KastrupError("google_signin")
+        with self.lock:
+            if not force and self.tok.get("access_token") and self.tok.get("expires_at", 0) > time.time() + 120:
+                return self.tok["access_token"]
+            r = self._post(self.TOKEN_URL, {"client_id": cid, "client_secret": secret,
+                                            "refresh_token": self.tok["refresh_token"], "grant_type": "refresh_token"})
+            if "access_token" not in r:
+                if r.get("error") in ("invalid_grant", "invalid_client", "unauthorized_client"):
+                    self.disconnect()
+                    raise KastrupError("google_signin", detail=r.get("error_description") or r.get("error"))
+                raise KastrupError("google_error", detail=str(r)[:200])
+            self._store(r)
+            return r["access_token"]
+
+    def call(self, method, url, body=None, ctype="application/json"):
+        data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
+        for attempt in (1, 2):
+            req = urllib.request.Request(url, data=data, method=method,
+                                         headers={"Authorization": "Bearer " + self.token(force=attempt == 2), "Content-Type": ctype})
+            try:
+                return http_json(req, timeout=40)
+            except HttpFailure as e:
+                if e.status == 401 and attempt == 1:
+                    continue
+                if e.status == 401:
+                    raise KastrupError("google_signin", detail=e.body)
+                if e.status == 403 and ("has not been used" in e.body or "is disabled" in e.body):
+                    raise KastrupError("settings", "Turn on the Google Drive API in the Google Cloud project, then try again.", detail=e.body)
+                raise KastrupError("google_error", detail="%s %s" % (e.status, e.body))
+
+    def folder(self):
+        cache = os.path.join(DATA, "google_folder.json")
+        try:
+            cached = json.load(open(cache, encoding="utf-8"))
+            if cached.get("email") == self.tok.get("email") and cached.get("id"):
+                return cached["id"]
+        except Exception:
+            pass
+        q = "name = '%s' and mimeType = 'application/vnd.google-apps.folder' and trashed = false" % NOTES_FOLDER
+        found = self.call("GET", self.API + "/drive/v3/files?" + urllib.parse.urlencode({"q": q, "fields": "files(id)"}))
+        fid = (found.get("files") or [{}])[0].get("id")
+        if not fid:
+            fid = self.call("POST", self.API + "/drive/v3/files?fields=id",
+                            {"name": NOTES_FOLDER, "mimeType": "application/vnd.google-apps.folder"})["id"]
+        with open(cache, "w", encoding="utf-8") as f:
+            json.dump({"id": fid, "email": self.tok.get("email")}, f)
+        return fid
+
+    def create_doc(self, name, html_body):
+        meta = {"name": name, "mimeType": "application/vnd.google-apps.document", "parents": [self.folder()]}
+        b = "kastrup" + uuid.uuid4().hex
+        body = ("--%s\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n%s\r\n--%s\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n"
+                % (b, json.dumps(meta), b)).encode("utf-8") + html_body.encode("utf-8") + ("\r\n--%s--\r\n" % b).encode()
+        r = self.call("POST", self.API + "/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink",
+                      body, "multipart/related; boundary=" + b)
+        return r.get("webViewLink") or "https://docs.google.com/document/d/%s/edit" % r["id"]
+
+
+google = Google()
+_notes_lock = threading.Lock()
+ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+
+
+def notes_index():
+    try:
+        return json.load(open(NOTES_FILE, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _clean_invite(text):
+    """Drop the Teams join boilerplate from an invite so only the agenda and message remain."""
+    keep = []
+    for line in (text or "").splitlines():
+        l_ = line.strip()
+        if re.match(r"(?i)^(_{5,}|-{5,}|microsoft teams|join (the meeting|on your computer|with a video)|click here to join|meeting id|passcode|dial in|need help|for organizers|learn more|meeting options|\+\d[\d\s()-]{6,}|https?://)", l_):
+            continue
+        keep.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip()[:4000]
+
+
+_ALLOWED = {"h2", "h3", "p", "ul", "ol", "li", "b", "strong", "em", "i", "br"}
+
+
+def _safe_html(fragment):
+    def tag(m):
+        name = m.group(2).lower()
+        return "<%s%s>" % (m.group(1), name) if name in _ALLOWED else ""
+    fragment = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", "", fragment)
+    return re.sub(r"<(/?)([a-zA-Z0-9]+)[^>]*>", tag, fragment)
+
+
+# ---------------------------------------------------------------- Spotify (mini player on the console)
+# Same Spotify app as Putte Utsikt: SPOTIPY_CLIENT_ID / SPOTIPY_CLIENT_SECRET in putte.env or kastrup.env,
+# redirect URI http://127.0.0.1:8888/callback. Sign-in happens once on the bar; the token is kept in data/.
+
+SPOTIFY_TOKEN = os.path.join(DATA, "spotify_token.json")
+SPOTIFY_SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing"
+
+
+class Spotify:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.pending = None      # {"url", "since", "error"}
+        self._state = {"at": 0.0, "data": None}
+
+    @staticmethod
+    def creds():
+        cid = cfg("SPOTIPY_CLIENT_ID") or cfg("SPOTIFY_CLIENT_ID")
+        sec = cfg("SPOTIPY_CLIENT_SECRET") or cfg("SPOTIFY_CLIENT_SECRET")
+        red = cfg("SPOTIPY_REDIRECT_URI") or cfg("SPOTIFY_REDIRECT_URI") or "http://127.0.0.1:8888/callback"
+        return cid.strip(), sec.strip(), red.strip()
+
+    def _token_file(self):
+        for p in (SPOTIFY_TOKEN, os.path.join(HERE, ".spotify_cache"), os.path.join(DATA, ".spotify_cache")):
+            if os.path.isfile(p):
+                return p  # a .spotify_cache copied over from Putte Utsikt works too
+        return SPOTIFY_TOKEN
+
+    def _load(self):
+        try:
+            with open(self._token_file(), encoding="utf-8") as f:
+                t = json.load(f)
+                return t if t.get("refresh_token") or t.get("access_token") else None
+        except (OSError, ValueError):
+            return None
+
+    def _save(self, tok):
+        tok["expires_at"] = int(time.time() + int(tok.get("expires_in", 3600)))
+        with open(SPOTIFY_TOKEN + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(tok, f)
+        os.replace(SPOTIFY_TOKEN + ".tmp", SPOTIFY_TOKEN)
+
+    def _token_call(self, fields):
+        cid, sec, _ = self.creds()
+        auth = base64.b64encode(("%s:%s" % (cid, sec)).encode()).decode()
+        req = urllib.request.Request("https://accounts.spotify.com/api/token", data=urllib.parse.urlencode(fields).encode(),
+                                     headers={"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"}, method="POST")
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return json.loads(r.read())
+
+    def access(self):
+        with self.lock:
+            t = self._load()
+            if not t:
+                return None
+            if t.get("expires_at", 0) - 60 > time.time() and t.get("access_token"):
+                return t["access_token"]
+            try:
+                new = self._token_call({"grant_type": "refresh_token", "refresh_token": t["refresh_token"]})
+            except Exception as e:
+                warn("spotify token refresh: %s" % e)
+                return None
+            new.setdefault("refresh_token", t["refresh_token"])
+            self._save(new)
+            return new["access_token"]
+
+    def status(self):
+        cid, sec, _ = self.creds()
+        return {"set": bool(cid and sec), "connected": bool(self._load()), "pending": self.pending}
+
+    # sign-in: listen on the redirect port, open Spotify's page in the TV browser on the bar
+    def begin(self):
+        cid, sec, red = self.creds()
+        if not (cid and sec):
+            raise KastrupError("settings", "Add the Spotify client ID and secret first (the same as Putte Utsikt).")
+        u = urllib.parse.urlparse(red)
+        url = "https://accounts.spotify.com/authorize?" + urllib.parse.urlencode(
+            {"client_id": cid, "response_type": "code", "redirect_uri": red, "scope": SPOTIFY_SCOPES, "show_dialog": "true"})
+        me = self
+
+        class CB(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query))
+                ok = False
+                if q.get("code"):
+                    try:
+                        me._save(me._token_call({"grant_type": "authorization_code", "code": q["code"], "redirect_uri": red}))
+                        ok = True
+                        log("Spotify connected")
+                    except Exception as e:
+                        me.pending = dict(me.pending or {}, error="Spotify didn't accept the sign-in: %s" % e)
+                else:
+                    me.pending = dict(me.pending or {}, error="Spotify sign-in was cancelled.")
+                body = ("<html><body style='font-family:sans-serif;background:#0A1B39;color:#F3EEE4;padding:60px;text-align:center'>"
+                        "<h1 style='color:#E3B27A'>%s</h1><p>You can go back to the console.</p></body></html>" %
+                        ("Spotify is connected" if ok else "Spotify isn't connected")).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(body)
+                if ok:
+                    me.pending = None
+                threading.Thread(target=lambda: (time.sleep(1.5), room.do("spotify_done", wait=False)), daemon=True).start()
+                threading.Thread(target=srv.shutdown, daemon=True).start()
+
+            def log_message(self, *a):
+                pass
+
+        try:
+            srv = http.server.HTTPServer((u.hostname or "127.0.0.1", u.port or 8888), CB)
+        except OSError as e:
+            raise KastrupError("settings", "Port %s is busy, so the Spotify sign-in can't listen for the answer." % (u.port or 8888), detail=str(e))
+        threading.Thread(target=srv.serve_forever, name="spotify-signin", daemon=True).start()
+        threading.Timer(600, srv.shutdown).start()
+        self.pending = {"url": url, "since": time.time(), "error": None}
+        room.do("spotify_login", url, timeout=30)
+        return self.pending
+
+    def disconnect(self):
+        for p in (SPOTIFY_TOKEN,):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+    def _api(self, method, path, body=None):
+        tok = self.access()
+        if not tok:
+            raise KastrupError("settings", "Spotify isn't connected. Connect it in Settings.")
+        req = urllib.request.Request("https://api.spotify.com/v1" + path, method=method,
+                                     data=json.dumps(body).encode() if body is not None else (b"" if method != "GET" else None),
+                                     headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                raw = r.read()
+                return json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise KastrupError("settings", "Nothing is playing. Start Spotify on a speaker or your phone first.")
+            if e.code == 403:
+                raise KastrupError("settings", "Spotify only lets Premium accounts control playback.")
+            raise KastrupError("settings", "Spotify answered with an error (%d)." % e.code)
+        except (urllib.error.URLError, socket.timeout, OSError) as e:
+            raise KastrupError("settings", "Kastrup couldn't reach Spotify.", detail=str(e))
+
+    def now(self):
+        if not self._load():
+            return {"ok": True, "connected": False, "set": all(self.creds()[:2])}
+        if time.time() - self._state["at"] < 2 and self._state["data"]:
+            return self._state["data"]
+        try:
+            p = self._api("GET", "/me/player") or {}
+        except KastrupError as e:
+            return {"ok": True, "connected": True, "playing": False, "error": e.message}
+        item = p.get("item") or {}
+        imgs = (item.get("album") or {}).get("images") or (item.get("show") or {}).get("images") or []
+        d = {"ok": True, "connected": True, "active": bool(item), "playing": bool(p.get("is_playing")),
+             "title": item.get("name", ""),
+             "artist": ", ".join(a.get("name", "") for a in item.get("artists") or []) or (item.get("show") or {}).get("name", ""),
+             "art": (imgs[-2] if len(imgs) > 1 else imgs[0])["url"] if imgs else "",
+             "device": (p.get("device") or {}).get("name", ""),
+             "progress": p.get("progress_ms") or 0, "duration": item.get("duration_ms") or 0}
+        self._state.update(at=time.time(), data=d)
+        return d
+
+    def act(self, action):
+        paths = {"play": ("PUT", "/me/player/play"), "pause": ("PUT", "/me/player/pause"),
+                 "next": ("POST", "/me/player/next"), "prev": ("POST", "/me/player/previous")}
+        if action == "toggle":
+            action = "pause" if (self.now() or {}).get("playing") else "play"
+        if action not in paths:
+            raise KastrupError("bad_request", detail="spotify action %s" % action)
+        self._api(*paths[action])
+        self._state["at"] = 0.0
+        time.sleep(0.35)
+        return self.now()
+
+
+spotify = Spotify()
+
+
+def write_speaker_notes(meeting_id, points=""):
+    """The speaker-notes agent: Claude drafts the notes, Google Docs keeps them. Returns the doc link."""
+    m = find_meeting(meeting_id)
+    if not m:
+        raise KastrupError("no_meeting", detail=meeting_id)
+    key = cfg("ANTHROPIC_API_KEY")
+    if not key:
+        raise KastrupError("notes_no_key")
+    google.token()  # fail fast, before Claude spends time, if Google isn't connected
+    st = _parse(m["start"]).astimezone()
+    when = st.strftime("%A %d %B %Y, %H:%M")
+    invite = _clean_invite(_invite.get(meeting_id, ""))
+    prompt = ("Meeting: %s\nWhen: %s\n%s\n\nInvite text:\n%s\n\nWhat I want to get across:\n%s"
+              % (m["title"], when, m.get("who") or "", invite or "(no invite text)",
+                 points.strip() or "(nothing added - work from the invite)"))
+    system = ("You are the speaker-notes assistant in Kastrup, a meeting-room system. Write short, practical speaker notes the "
+              "person can glance at while speaking in this meeting. Use the language of the invite and the person's points "
+              "(Swedish or English). Plain, direct sentences; no filler. Output ONLY an HTML fragment using <h2>, <h3>, <p>, <ul>, "
+              "<li> and <b>. Sections, in order: Purpose (one line); Opening (two or three lines to say); Key points (three to six "
+              "bullets, each a sentence to say); Questions to ask (two to four); Decisions and asks (what you need from the room); "
+              "Close (one or two lines). Never invent facts, figures, names, dates or decisions that are not in the input; where "
+              "something is needed but unknown, write [to fill].")
+    req = urllib.request.Request(ANTHROPIC_URL, method="POST",
+                                 data=json.dumps({"model": cfg("KASTRUP_MODEL", "claude-sonnet-5"), "max_tokens": 1800,
+                                                  "system": system, "messages": [{"role": "user", "content": prompt}]}).encode(),
+                                 headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    try:
+        r = http_json(req, timeout=90, retries=1)
+    except HttpFailure as e:
+        if e.status == 401:
+            raise KastrupError("settings", "Claude didn't accept ANTHROPIC_API_KEY. Check it in putte.env.", detail=e.body)
+        raise KastrupError("notes_error", detail="%s %s" % (e.status, e.body[:200]))
+    text = "".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text").strip()
+    text = re.sub(r"^```(?:html)?|```$", "", text, flags=re.M).strip()
+    if len(text) < 40:
+        raise KastrupError("notes_error", detail="empty answer")
+    esc = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
+    doc = ("<html><head><meta charset='utf-8'></head><body>"
+           "<h1>%s</h1><p><i>%s%s</i></p>%s<hr><p><i>Speaker notes by Kastrup, %s.%s</i></p></body></html>"
+           % (esc(m["title"]), esc(when), (" &middot; " + esc(m["who"])) if m.get("who") else "", _safe_html(text),
+              dt.datetime.now().strftime("%d %b %Y %H:%M"), (" Your points: " + esc(points.strip())) if points.strip() else ""))
+    name = "%s %s - speaker notes" % (st.strftime("%Y-%m-%d %H.%M"), re.sub(r"[\\/:*?\"<>|]", " ", m["title"]).strip())
+    url = google.create_doc(name, doc)
+    with _notes_lock:
+        idx = notes_index()
+        idx[meeting_id] = {"url": url, "title": m["title"], "start": m["start"], "at": time.time()}
+        tmp = NOTES_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(idx, f)
+        os.replace(tmp, NOTES_FILE)
+    log("speaker notes for %s saved to Google Docs" % m["title"])
+    return url
+
+
+# ---------------------------------------------------------------- voice
+
+SWEDISH = re.compile(r"\b(anslut|gå med|nästa|mötet?|starta|tysta|lämna|avsluta|kameran?|högre|lägre|tystare|räck|handen|mikrofonen|volymen|spela|pausa|låt(en)?|nyheter(na)?|visa|stäng|vad|förra|musik(en)?)\b", re.I)
+INTENTS = [
+    ("video_stop", r"(stop|close|end) (the )?(video|reuters|news)|stäng (av )?(videon|nyheterna|reuters)|stoppa (videon|nyheterna)|back to the clock|tillbaka till klockan"),
+    ("video", r"\b(reuters|news video|the news|nyheterna|nyheter|visa nyheter)\b"),
+    ("music_next", r"(next (song|track)|skip( this)?( song| track)?|nästa (låt|spår)|hoppa över)"),
+    ("music_prev", r"(previous (song|track)|last (song|track)|förra (låten|spåret)|föregående)"),
+    ("music_pause", r"(pause|stop) (the )?(music|spotify|song)|pausa|stoppa musiken|stäng av musiken"),
+    ("music_what", r"(what('s| is) (playing|this song)|vad (spelas|är det här för låt))"),
+    ("music_play", r"(play|resume|start) (some )?(music|spotify)|spela( musik| spotify)?\b|fortsätt spela"),
+    ("notes", r"(speaker notes|talking points|talarmanus|stödanteckningar|anteckningar till|anteckningar för)"),
+    ("leave", r"\b(leave|hang up|end (the )?(call|meeting)|lämna|avsluta|lägg på)\b"),
+    ("unmute", r"\b(unmute|slå på (mikrofonen|ljudet)|sätt på mikrofonen)\b"),
+    ("mute", r"\b(mute|tysta|stäng av (mikrofonen|ljudet))\b"),
+    ("cam_off", r"(camera off|turn off the camera|stäng av kameran)"),
+    ("cam_on", r"(camera on|turn on the camera|sätt på kameran|slå på kameran)"),
+    ("hand", r"(raise|lower) (my |the |your )?hand|räck upp|ta ner handen"),
+    ("louder", r"\b(louder|volume up|turn it up|högre)\b"),
+    ("quieter", r"\b(quieter|volume down|turn it down|lägre|tystare)\b"),
+    ("meetnow", r"(meet now|start a meeting|new meeting|starta (ett )?möte|nytt möte)"),
+    ("join", r"\b(join|anslut|gå med|koppla upp)\b"),
+]
+REPLIES = {
+    "join": ("Joining %s now.", "Ansluter till %s nu."),
+    "nothing": ("Nothing is booked. Say “meet now” to start one.", "Inget är bokat. Säg ”starta möte” för att börja ett."),
+    "meetnow": ("Starting a meeting.", "Startar ett möte."),
+    "leave": ("Leaving the meeting.", "Lämnar mötet."),
+    "mute": ("The room is muted.", "Rummet är tystat."),
+    "unmute": ("The room can be heard.", "Rummet hörs nu."),
+    "cam_off": ("Camera off.", "Kameran är av."),
+    "cam_on": ("Camera on.", "Kameran är på."),
+    "hand": ("Done.", "Klart."),
+    "louder": ("Louder.", "Högre."),
+    "quieter": ("Quieter.", "Lägre."),
+    "notes": ("Speaker notes for %s are in Google Docs.", "Talarmanus för %s finns i Google Docs."),
+    "unknown": ("Here I can join, start, mute and leave meetings, play Reuters on the TV and control Spotify.",
+                "Här kan jag ansluta, starta, tysta och lämna möten, visa Reuters på TV:n och styra Spotify."),
+    "video": ("Reuters is on the TV.", "Reuters visas på TV:n."),
+    "video_stop": ("Back to the clock.", "Tillbaka till klockan."),
+    "music_play": ("Playing.", "Spelar."),
+    "music_pause": ("Paused.", "Pausat."),
+    "music_next": ("Next song.", "Nästa låt."),
+    "music_prev": ("Previous song.", "Förra låten."),
+    "music_what": ("That's %s.", "Det är %s."),
+    "music_none": ("Nothing is playing on Spotify.", "Inget spelas på Spotify."),
+    "busy": ("Not during a meeting.", "Inte under ett möte."),
+    "notin": ("There is no meeting running.", "Inget möte pågår."),
+    "inteams": ("In the meeting, use the buttons in Teams.", "I mötet använder du knapparna i Teams."),
+}
+
+
+def tts(text):
+    """Putte's answer spoken in Roger's voice (ElevenLabs), like Putte Utsikt. Cached, so the same answer costs nothing twice."""
+    if not ELEVEN:
+        raise KastrupError("voice_not_set")
+    text = (text or "").strip()[:600]
+    if not text:
+        raise KastrupError("bad_request", detail="nothing to say")
+    voice = (cfg("ELEVENLABS_VOICE_ID") or "CwhRBWXzGAHq8TQ4Fs17").strip().strip('"').strip("'").split("#")[0].strip() or "CwhRBWXzGAHq8TQ4Fs17"
+    model = cfg("ELEVENLABS_MODEL", "eleven_multilingual_v2").strip()
+    import hashlib
+    cache_dir = os.path.join(DATA, "tts")
+    os.makedirs(cache_dir, exist_ok=True)
+    cached = os.path.join(cache_dir, hashlib.sha1(("%s|%s|%s" % (voice, model, text)).encode("utf-8")).hexdigest() + ".mp3")
+    if os.path.isfile(cached) and os.path.getsize(cached) > 500:
+        with open(cached, "rb") as f:
+            return f.read()
+    body = json.dumps({"text": text, "model_id": model,
+                       "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": True}}).encode("utf-8")
+    req = urllib.request.Request("https://api.elevenlabs.io/v1/text-to-speech/" + voice, data=body, method="POST",
+                                 headers={"xi-api-key": ELEVEN, "content-type": "application/json", "accept": "audio/mpeg"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            audio = r.read()
+    except urllib.error.HTTPError as e:
+        raise KastrupError("voice_key" if e.code == 401 else "voice_down", detail="text-to-speech HTTP %d" % e.code)
+    except (urllib.error.URLError, socket.timeout, OSError) as e:
+        raise KastrupError("voice_down", detail=str(e))
+    try:
+        with open(cached, "wb") as f:
+            f.write(audio)
+    except OSError:
+        pass
+    log("spoke %d KB in voice %s" % (len(audio) // 1024, voice))
+    return audio
+
+
+def stt(audio, ctype):
+    if not ELEVEN:
+        raise KastrupError("voice_not_set")
+    if len(audio) < 1200:  # a few hundred bytes = just the container header, nothing said
+        raise KastrupError("voice_empty")
+    ext = "webm" if "webm" in ctype else "ogg" if "ogg" in ctype else "mp4" if "mp4" in ctype else "wav"
+    last = None
+    for model in dict.fromkeys([cfg("ELEVENLABS_STT_MODEL", "scribe_v2"), "scribe_v1"]):
+        b = uuid.uuid4().hex
+        fields = [("model_id", model)]
+        if cfg("PUTTE_STT_LANGUAGE"):
+            fields.append(("language_code", cfg("PUTTE_STT_LANGUAGE")))
+        body = b"".join(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (b, k, v)).encode() for k, v in fields)
+        body += ('--%s\r\nContent-Disposition: form-data; name="file"; filename="ring.%s"\r\nContent-Type: %s\r\n\r\n' % (b, ext, ctype)).encode()
+        body += audio + ("\r\n--%s--\r\n" % b).encode()
+        req = urllib.request.Request("https://api.elevenlabs.io/v1/speech-to-text", data=body, method="POST",
+                                     headers={"xi-api-key": ELEVEN, "Content-Type": "multipart/form-data; boundary=" + b})
+        try:
+            text = (http_json(req, timeout=30, retries=1).get("text") or "").strip()
+            if not text:
+                raise KastrupError("voice_empty")
+            return text
+        except HttpFailure as e:
+            last = "%s %s" % (e.status, e.body[:160])
+            if e.status == 401:
+                raise KastrupError("voice_key", detail=last)
+            if e.status in (402, 429):
+                raise KastrupError("voice_quota", detail=last)
+            if e.status >= 500:
+                raise KastrupError("voice_down", detail=last)
+            # 400/422: this model may not be on the plan - try the next one
+        except KastrupError as e:
+            if e.code == "offline":
+                raise KastrupError("voice_down", detail=e.detail)
+            raise
+    raise KastrupError("voice_down", detail=last or "")
+
+
+def command(text):
+    out = _command(text)
+    try:
+        room._set(putte={"text": out.get("reply", ""), "heard": text, "at": time.time(), "listening": False})
+    except Exception:
+        pass
+    return out
+
+
+def _command(text):
+    t = (text or "").lower()
+    sv = 1 if SWEDISH.search(t) else 0
+    act = next((name for name, rx in INTENTS if re.search(rx, t)), "unknown")
+    s = room.snapshot()
+    in_meeting = s["phase"] in ("in", "joining")
+    say = lambda k, *a: {"reply": (REPLIES[k][sv] % a) if a else REPLIES[k][sv]}  # noqa: E731
+    if act == "video":
+        if in_meeting:
+            return say("busy")
+        src = VIDEO_SOURCES["reuters"]
+        room.do("watch", src["name"], src["url"], timeout=60)
+        return say("video")
+    if act == "video_stop":
+        room.do("watch_stop", timeout=30)
+        return say("video_stop")
+    if act.startswith("music_"):
+        if act == "music_what":
+            d = spotify.now()
+            return say("music_what", "%s by %s" % (d["title"], d["artist"]) if sv == 0 else "%s med %s" % (d["title"], d["artist"])) if d.get("active") else say("music_none")
+        spotify.act({"music_play": "play", "music_pause": "pause", "music_next": "next", "music_prev": "prev"}[act])
+        return say(act)
+    if act == "notes":
+        items = meetings()["items"]
+        nxt = next((m for m in items if not m.get("demo")), None) or (items[0] if items else None)
+        if not nxt:
+            return say("nothing")
+        points = re.split(r"(?i)(?:speaker notes|talking points|talarmanus|stödanteckningar|anteckningar till|anteckningar för)", text, 1)[-1]
+        url = write_speaker_notes(nxt["id"], points.strip(" :,.-"))
+        out = say("notes", nxt["title"])
+        out["notesUrl"] = url
+        return out
+    if act == "join":
+        if in_meeting:
+            return say("unknown")
+        items = meetings()["items"]
+        nxt = next((m for m in items if m.get("joinUrl") or (m.get("demo") and MODE == "bar")), None)
+        if not nxt:
+            return say("nothing")
+        out = say("join", nxt["title"])
+        out.update(start_meeting(nxt))
+        return out
+    if act == "meetnow":
+        out = say("meetnow")
+        out.update(do_meet_now())
+        return out
+    if act in ("leave", "mute", "unmute", "cam_off", "cam_on", "hand") and MODE == "tablet":
+        return say("inteams")
+    if act in ("leave", "mute", "unmute", "cam_off", "cam_on", "hand") and not in_meeting:
+        return say("notin")
+    if act == "leave":
+        room.do("leave", timeout=30)
+    elif act == "mute" and s["mic"]:
+        room.do("mic")
+    elif act == "unmute" and not s["mic"]:
+        room.do("mic")
+    elif act == "cam_off" and s["cam"]:
+        room.do("camera")
+    elif act == "cam_on" and not s["cam"]:
+        room.do("camera")
+    elif act == "hand":
+        room.do("hand")
+    elif act == "louder":
+        room.do("volume", s["vol"] + 10)
+    elif act == "quieter":
+        room.do("volume", s["vol"] - 10)
+    return say(act)
+
+
+def start_meeting(m):
+    """Bar: Teams joins on the TV browser. Tablet: returns the link that opens the Teams app."""
+    if MODE == "tablet":
+        if m.get("demo") or not m.get("joinUrl"):
+            raise KastrupError("sample")
+        log("opening Teams: %s" % m.get("title"))
+        return {"open": teams_app_url(m["joinUrl"]), "title": m.get("title")}
+    if m.get("demo"):
+        room.do("join", None, m["title"], True)
+    elif m.get("joinUrl"):
+        room.do("join", m["joinUrl"], m["title"], wait=False)
+        room._set(phase="joining", title=m["title"])
+    else:
+        raise KastrupError("no_link")
+    return {}
+
+
+def do_meet_now():
+    if not graph.ready:
+        if MODE == "tablet":
+            raise KastrupError("ms365_not_set" if not CLIENT_ID else "ms365_signin")
+        room.do("join", None, "Meet now", True)
+        return {}
+    return start_meeting({"joinUrl": meet_now_url(), "title": "Meet now"})
+
+
+# ---------------------------------------------------------------- backgrounds (Unsplash)
+# Same idea as Putte Utsikt's unsplash.py: one real photo per time of day, cached
+# in data/, re-fetched every couple of days. Uses UNSPLASH_ACCESS_KEY from putte.env.
+
+BG_SCENES = ("dawn", "day", "dusk", "night")
+BG_QUERIES = {
+    "dawn": "misty sunrise over the sea sweden",
+    "day": "oresund coast summer",
+    "dusk": "oresund bridge sunset",
+    "night": "northern lights over sweden",
+}
+BG_CREDITS = os.path.join(DATA, "bg-credits.json")
+_bg_lock = threading.Lock()
+_bg = {"error": None, "checked": 0.0, "busy": False}
+
+
+class BgError(Exception):
+    pass
+
+
+def _unsplash_block_key():
+    """The raw block pasted from unsplash.com/oauth/applications ('Access Key=...'
+    under an 'unsplash' heading) - the same thing Utsikt reads."""
+    for p in (os.environ.get("PUTTE_ENV", ""), r"C:\putte speaker\config\putte.env",
+              os.path.expanduser("~/putte/config/putte.env"), os.path.expanduser("~/portfolio/putte.env"),
+              os.path.join(HERE, "..", "config", "putte.env"), os.path.join(HERE, "kastrup.env")):
+        if not p or not os.path.isfile(p):
+            continue
+        inside = False
+        try:
+            lines = open(p, encoding="utf-8", errors="ignore").read().splitlines()
+        except OSError:
+            continue
+        for raw in lines:
+            line = raw.strip().lstrip("#").strip()
+            if "unsplash" in line.lower() and "=" not in line:
+                inside = True
+                continue
+            if inside and "=" in line:
+                name, _, val = line.partition("=")
+                name = name.strip().lower().replace(" ", "_").replace("-", "_")
+                if name in ("access_key", "accesskey", "unsplash_access_key") and val.strip():
+                    return val.strip().strip('"').strip("'")
+            elif inside and line:
+                inside = False
+    return ""
+
+
+def unsplash_key():
+    k = cfg("UNSPLASH_ACCESS_KEY") or cfg("UNPLASH_ACCESS_KEY") or cfg("UNSPLASH_KEY")
+    if not k:  # every putte.env on this computer, not only the first one found
+        for p in (os.environ.get("PUTTE_ENV", ""), r"C:\putte speaker\config\putte.env",
+                  os.path.expanduser("~/putte/config/putte.env"), os.path.expanduser("~/portfolio/putte.env"),
+                  os.path.join(HERE, "..", "config", "putte.env")):
+            if p and os.path.isfile(p):
+                v = read_env(p)
+                k = v.get("UNSPLASH_ACCESS_KEY") or v.get("UNPLASH_ACCESS_KEY") or v.get("UNSPLASH_KEY")
+                if k:
+                    break
+    return (k or _unsplash_block_key()).strip()
+
+
+def bg_scene(when=None):
+    h = (when or dt.datetime.now()).hour
+    return "dawn" if 5 <= h < 9 else "day" if 9 <= h < 17 else "dusk" if 17 <= h < 21 else "night"
+
+
+def bg_credits():
+    try:
+        with open(BG_CREDITS, encoding="utf-8") as f:
+            d = json.load(f)
+            return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _bg_file(scene):
+    return os.path.join(DATA, "bg-%s.jpg" % scene)
+
+
+def _bg_fetch(scene, key):
+    q = cfg("KASTRUP_UNSPLASH_" + scene.upper()) or BG_QUERIES[scene]
+    head = {"Authorization": "Client-ID " + key, "Accept-Version": "v1", "User-Agent": "Kastrup/" + VERSION}
+    url = "https://api.unsplash.com/search/photos?" + urllib.parse.urlencode(
+        {"query": q, "orientation": "landscape", "content_filter": "high", "per_page": 12})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=15) as r:
+            res = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise BgError({401: "Unsplash didn't accept the access key. Use the Access Key, not the Secret key.",
+                       403: "Unsplash says the hourly limit is reached. Kastrup tries again later."}
+                      .get(e.code, "Unsplash answered with an error (%d)." % e.code))
+    except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as e:
+        raise BgError("Kastrup couldn't reach Unsplash. It keeps the painted scene for now.")
+    results = res.get("results") or []
+    if not results:
+        raise BgError("Unsplash found nothing for '%s'." % q)
+    ttl = max(0.25, float(cfg("KASTRUP_UNSPLASH_TTL_DAYS", "2") or 2))
+    pick = results[int(time.time() // (ttl * 86400)) % len(results)]
+    raw = (pick.get("urls") or {}).get("raw") or (pick.get("urls") or {}).get("full")
+    if not raw:
+        raise BgError("Unsplash sent a photo without a link.")
+    width = cfg("KASTRUP_UNSPLASH_WIDTH", "1920")
+    with urllib.request.urlopen(urllib.request.Request("%s&w=%s&q=80&fm=jpg&fit=max" % (raw, width),
+                                                       headers={"User-Agent": "Kastrup/" + VERSION}), timeout=40) as r:
+        data = r.read()
+    if len(data) < 10000:
+        raise BgError("The photo from Unsplash came back empty.")
+    tmp = _bg_file(scene) + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, _bg_file(scene))
+    dl = (pick.get("links") or {}).get("download_location")
+    if dl:  # Unsplash asks that a photo in use is counted as a download
+        try:
+            urllib.request.urlopen(urllib.request.Request(dl, headers=head), timeout=8).read()
+        except Exception:
+            pass
+    user = pick.get("user") or {}
+    ref = "?utm_source=kastrup&utm_medium=referral"
+    return {"scene": scene, "query": q, "photographer": user.get("name") or "Unknown",
+            "photographer_url": ((user.get("links") or {}).get("html") or "https://unsplash.com") + ref,
+            "photo_url": ((pick.get("links") or {}).get("html") or "https://unsplash.com") + ref,
+            "id": pick.get("id", ""), "fetched": time.strftime("%Y-%m-%d"), "at": time.time()}
+
+
+def refresh_backgrounds(force=False):
+    key = unsplash_key()
+    if not key:
+        _bg.update(error=None, checked=time.time())
+        return bg_credits()
+    with _bg_lock:
+        if _bg["busy"]:
+            return bg_credits()
+        _bg["busy"] = True
+    try:
+        credits, ttl = bg_credits(), float(cfg("KASTRUP_UNSPLASH_TTL_DAYS", "2") or 2) * 86400
+        err = None
+        for scene in BG_SCENES:
+            p = _bg_file(scene)
+            if os.path.isfile(p) and scene not in credits and not force:
+                continue  # a photo you put there yourself is never replaced
+            fresh = os.path.isfile(p) and os.path.getsize(p) > 10000 and time.time() - os.path.getmtime(p) < ttl
+            if fresh and not force:
+                continue
+            try:
+                credits[scene] = _bg_fetch(scene, key)
+                log("background %s: %s" % (scene, credits[scene]["photographer"]))
+            except BgError as e:
+                err = str(e)
+                warn("background %s: %s" % (scene, e))
+            except Exception as e:
+                err = "Kastrup couldn't fetch the photo from Unsplash."
+                warn("background %s: %s" % (scene, e))
+        try:
+            with open(BG_CREDITS + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(credits, f, indent=2, ensure_ascii=False)
+            os.replace(BG_CREDITS + ".tmp", BG_CREDITS)
+        except OSError:
+            pass
+        _bg.update(error=err, checked=time.time())
+        return credits
+    finally:
+        _bg["busy"] = False
+
+
+def background_payload():
+    credits, scenes = bg_credits(), {}
+    for s in BG_SCENES:
+        p = _bg_file(s)
+        if os.path.isfile(p) and os.path.getsize(p) > 10000:
+            c = credits.get(s) or {}
+            scenes[s] = {"url": "/bg/%s.jpg?v=%d" % (s, int(os.path.getmtime(p))),
+                         "photographer": c.get("photographer"), "photographer_url": c.get("photographer_url"),
+                         "photo_url": c.get("photo_url"), "own": s not in credits}
+    return {"ok": True, "scene": bg_scene(), "scenes": scenes, "key": bool(unsplash_key()),
+            "error": _bg["error"], "checked": _bg["checked"] or None}
+
+
+def background_watch():
+    time.sleep(8)
+    while True:
+        try:
+            refresh_backgrounds()
+        except Exception as e:
+            warn("backgrounds: %s" % e)
+        time.sleep(6 * 3600)
+
+
+# ---------------------------------------------------------------- settings (kastrup.env)
+
+ENV_FILE = os.path.join(HERE, "kastrup.env")
+# key, default, applies without a restart
+SETTINGS = [
+    ("KASTRUP_ROOM_NAME", "Man Cave", True),
+    ("KASTRUP_ROOM_DETAIL", "", True),
+    ("MS365_CLIENT_ID", "", True),
+    ("MS365_TENANT_ID", "organizations", True),
+    ("KASTRUP_ICS_URL", "", True),
+    ("GOOGLE_CLIENT_ID", "", True),
+    ("GOOGLE_CLIENT_SECRET", "", True),
+    ("PUTTE_STT_LANGUAGE", "", True),
+    ("KASTRUP_TEAMS_ACCOUNT", "", True),
+    ("SPOTIPY_CLIENT_ID", "", True),
+    ("SPOTIPY_CLIENT_SECRET", "", True),
+    ("UNSPLASH_ACCESS_KEY", "", True),
+    ("UNSPLASH_SECRET_KEY", "", True),
+    ("KASTRUP_PIN", "", True),
+    ("KASTRUP_PORT", "8770", False),
+    ("KASTRUP_BROWSER", "", False),
+    ("KASTRUP_WINDOWED", "", False),
+    ("KASTRUP_SCREEN_X", "", False),
+]
+RESTART_LABELS = {"KASTRUP_PORT": "Port", "KASTRUP_BROWSER": "Browser",
+                  "KASTRUP_WINDOWED": "Window setting", "KASTRUP_SCREEN_X": "TV screen position"}
+_env_line = re.compile(r"^\s*(#\s*)?(export\s+)?([A-Z0-9_]+)\s*=")
+
+
+def read_env(path):
+    vals = {}
+    if not os.path.isfile(path):
+        return vals
+    for line in open(path, encoding="utf-8-sig", errors="ignore"):
+        m = _env_line.match(line)
+        if not m or m.group(1):
+            continue
+        v = line.split("=", 1)[1].strip()
+        if v[:1] in ("'", '"'):
+            end = v.find(v[0], 1)
+            v = v[1:end] if end > 0 else v[1:]
+        else:
+            v = v.split(" #", 1)[0].strip()
+        vals[m.group(3)] = v
+    return vals
+
+
+def write_env(path, updates):
+    lines = open(path, encoding="utf-8").read().splitlines() if os.path.isfile(path) else [
+        "# Kastrup room settings - edited from the console Settings page"]
+    for key, val in updates.items():
+        new = '%s="%s"' % (key, str(val).replace('"', "").replace("\n", " ").strip())
+        active = [i for i, l in enumerate(lines) if (_env_line.match(l) and not _env_line.match(l).group(1) and _env_line.match(l).group(3) == key)]
+        commented = [i for i, l in enumerate(lines) if (_env_line.match(l) and _env_line.match(l).group(1) and _env_line.match(l).group(3) == key)]
+        if active:
+            lines[active[0]] = new
+            for i in reversed(active[1:]):
+                del lines[i]
+        elif commented:
+            lines[commented[0]] = new
+        else:
+            lines.append(new)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(tmp, path)
+
+
+def settings_payload():
+    own = read_env(ENV_FILE)
+    live = {"KASTRUP_ROOM_NAME": ROOM, "KASTRUP_ROOM_DETAIL": ROOM_DETAIL, "MS365_CLIENT_ID": CLIENT_ID,
+            "MS365_TENANT_ID": TENANT, "KASTRUP_PIN": PIN}
+    values = {}
+    for key, default, _ in SETTINGS:
+        if key in own:
+            val, src = own[key], "kastrup.env"
+        elif live.get(key) or cfg(key):
+            val, src = live.get(key) or cfg(key), "putte.env"
+        else:
+            val, src = default, "default"
+        values[key] = {"value": val, "source": src}
+    eleven_src = "kastrup.env" if own.get("ELEVENLABS_API_KEY") else ("putte.env" if ELEVEN else None)
+    return {"values": values, "mode": MODE, "version": VERSION, "file": ENV_FILE, "log": LOG,
+            "voice": {"set": bool(ELEVEN), "source": eleven_src},
+            "calendar": calendar_source(),
+            "google": google.status(), "notesAgent": bool(cfg("ANTHROPIC_API_KEY")),
+            "ics": {"set": bool(ICS_URL), "ok": bool(_ics.get("text")) and not _ics.get("error"),
+                    "error": (_ics.get("error") or {}).get("message"), "updated": _ics.get("good")},
+            "volume": room.audio.kind is not None, "tvPower": room.tv.ok,
+            "background": background_payload(), "spotify": spotify.status()}
+
+
+def save_settings(values):
+    global ROOM, ROOM_DETAIL, PIN, CLIENT_ID, TENANT, ICS_URL
+    known = {k for k, _, _ in SETTINGS}
+    current = {k: v["value"] for k, v in settings_payload()["values"].items()}
+    changes = {}
+    for key, val in (values or {}).items():
+        if key not in known:
+            continue
+        val = str(val).strip()
+        if key in ("KASTRUP_PORT", "KASTRUP_SCREEN_X") and val and not re.fullmatch(r"\d{1,5}", val):
+            raise KastrupError("settings", "%s must be a number." % RESTART_LABELS[key])
+        if key == "KASTRUP_PORT" and val and not 1024 <= int(val) <= 65535:
+            raise KastrupError("settings", "Choose a port between 1024 and 65535.")
+        if key == "KASTRUP_ROOM_NAME" and not val:
+            raise KastrupError("settings", "The room needs a name.")
+        if key == "KASTRUP_ICS_URL" and val and not re.match(r"(?i)^(https?|webcal)://\S+$", val):
+            raise KastrupError("settings", "The calendar link starts with https:// and ends with .ics. Copy the ICS link from Outlook.")
+        if val != current.get(key, ""):
+            changes[key] = val
+    if not changes:
+        return []
+    if "MS365_CLIENT_ID" in changes and changes["MS365_CLIENT_ID"] and not re.fullmatch(r"[0-9a-fA-F-]{36}", changes["MS365_CLIENT_ID"]):
+        raise KastrupError("settings", "The app ID is a 36-character code like 1a2b3c4d-…. Copy it from the app registration.")
+    try:
+        write_env(ENV_FILE, changes)
+    except OSError as e:
+        raise KastrupError("settings_file", detail=str(e))
+    for key, val in changes.items():
+        os.environ[key] = val
+    ROOM = cfg("KASTRUP_ROOM_NAME") or "Man Cave"
+    ROOM_DETAIL = cfg("KASTRUP_ROOM_DETAIL", "")
+    PIN = cfg("KASTRUP_PIN", "")
+    if "KASTRUP_ICS_URL" in changes:
+        ICS_URL = cfg("KASTRUP_ICS_URL")
+        _ics.update(at=0.0, text="", error=None, good=None, url="")
+        _rcache.clear()
+    if "MS365_CLIENT_ID" in changes or "MS365_TENANT_ID" in changes:
+        CLIENT_ID = cfg("MS365_CLIENT_ID") or CLIENT_ID
+        TENANT = cfg("MS365_TENANT_ID") or "organizations"
+        Graph.AUTH = "https://login.microsoftonline.com/%s/oauth2/v2.0/" % TENANT
+        _mcache["at"] = 0.0
+    if changes.get("UNSPLASH_ACCESS_KEY"):
+        threading.Thread(target=refresh_backgrounds, kwargs={"force": True}, name="backgrounds", daemon=True).start()
+    log("settings saved: %s" % ", ".join(sorted(changes)))
+    return [RESTART_LABELS[k] for k in changes if k in RESTART_LABELS]
+
+
+def restart_soon():
+    def go():
+        time.sleep(0.6)
+        log("restarting")
+        try:
+            if room and room.ctx:
+                room.do("close", timeout=15)
+        except Exception:
+            pass
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    threading.Thread(target=go, daemon=True).start()
+
+
+# ---------------------------------------------------------------- web server
+
+STATIC = os.path.join(HERE, "static")
+
+
+MAX_BODY = 8 * 1024 * 1024
+_client_errors = collections.deque(maxlen=30)
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "Kastrup/" + VERSION
+    protocol_version = "HTTP/1.0"
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body, ctype):
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, ssl.SSLError):
+            pass  # the tablet went away mid-answer; nothing to do
+
+    def _json(self, obj, code=200):
+        self._send(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"), "application/json; charset=utf-8")
+
+    def _file(self, name):
+        p = os.path.join(STATIC, name)
+        if not os.path.isfile(p):
+            if name == "console.html":
+                return self._send(500, b"Kastrup is missing static/console.html. Reinstall Kastrup.", "text/plain; charset=utf-8")
+            return self._send(404, b"not found", "text/plain")
+        ctype = ("text/html; charset=utf-8" if name.endswith(".html") else
+                 "application/manifest+json" if name.endswith(".webmanifest") else
+                 "text/javascript" if name.endswith(".js") else mimetypes_guess(name))
+        with open(p, "rb") as f:
+            self._send(200, f.read(), ctype)
+
+    def _bg_photo(self, path):
+        scene = os.path.basename(path).split(".")[0]
+        p = _bg_file(scene) if scene in BG_SCENES else ""
+        if not p or not os.path.isfile(p):
+            return self._send(404, b"not found", "text/plain")
+        with open(p, "rb") as f:
+            data = f.read()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, ssl.SSLError):
+            pass
+
+    def _pin_ok(self):
+        local = self.client_address[0] in ("127.0.0.1", "::1")  # the TV screen on the bar itself
+        return not PIN or local or self.headers.get("X-Kastrup-Pin", "") == PIN
+
+    def _fail(self, err, path):
+        err = as_kastrup_error(err, path)
+        out = {"ok": False, "error": err.to_dict()}
+        try:
+            out["state"] = room.snapshot()
+        except Exception:
+            pass
+        self._json(out, err.status)
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        try:
+            if path in ("/", "/index.html", "/console", "/settings"):
+                return self._file("console.html")
+            if path == "/tv":
+                return self._file("tv.html")
+            if path.startswith("/static/"):
+                return self._file(os.path.basename(path))
+            if path in ("/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png"):
+                return self._file(path[1:])
+            if path.startswith("/bg/"):
+                return self._bg_photo(path)
+            if path == "/api/ping":
+                return self._json({"ok": True, "pin": bool(PIN), "version": VERSION, "mode": MODE, "room": ROOM})
+            if not path.startswith("/api/"):
+                return self._send(404, b"not found", "text/plain")
+            if not self._pin_ok():
+                raise KastrupError("pin")
+            if path == "/api/state":
+                return self._json(room.snapshot())
+            if path == "/api/meetings":
+                return self._json(meetings())
+            if path == "/api/news":
+                return self._json({"ok": True, "feeds": news_payload()})
+            if path == "/api/calendar":
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                try:
+                    days = int((qs.get("days") or ["1"])[0])
+                except ValueError:
+                    raise KastrupError("bad_request", detail="days")
+                return self._json(calendar_range((qs.get("date") or [""])[0], days))
+            if path == "/api/settings":
+                return self._json(settings_payload())
+            if path == "/api/ms365":
+                return self._json(graph.status())
+            if path == "/api/google":
+                return self._json(google.status())
+            if path == "/api/notes":
+                return self._json({"ok": True, "notes": notes_index(), "ready": bool(cfg("ANTHROPIC_API_KEY")) and google.ready})
+            if path == "/api/background":
+                return self._json(background_payload())
+            if path == "/api/spotify":
+                return self._json(spotify.now())
+            if path == "/api/errors":
+                with _recent_lock:
+                    return self._json({"ok": True, "errors": list(RECENT), "log": LOG})
+            raise KastrupError("not_found", detail=path)
+        except Exception as e:
+            self._fail(e, "GET " + path)
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        try:
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                raise KastrupError("bad_request", detail="Content-Length")
+            if n > MAX_BODY:
+                left = min(n, 4 * MAX_BODY)  # read it off the line so the console gets the answer, not a dropped connection
+                while left > 0:
+                    chunk = self.rfile.read(min(65536, left))
+                    if not chunk:
+                        break
+                    left -= len(chunk)
+                raise KastrupError("too_large", detail="%d bytes" % n)
+            raw = self.rfile.read(n) if n else b""
+            if not self._pin_ok():
+                raise KastrupError("pin")
+            out = {"ok": True}
+            if path == "/api/voice":
+                heard = stt(raw, self.headers.get("Content-Type", "audio/webm"))
+                out["heard"] = heard
+                out.update(command(heard))
+            else:
+                try:
+                    body = json.loads(raw or b"{}")
+                    if not isinstance(body, dict):
+                        raise ValueError("not an object")
+                except ValueError as e:
+                    raise KastrupError("bad_request", detail="JSON: %s" % e)
+                if path == "/api/command":
+                    out.update(command(str(body.get("text", ""))))
+                elif path == "/api/background/refresh":
+                    if not unsplash_key():
+                        raise KastrupError("bad_request", detail="no Unsplash key")
+                    refresh_backgrounds(force=True)
+                    out["background"] = background_payload()
+                elif path == "/api/join":
+                    m = find_meeting(body.get("id", "")) if body.get("id") else None
+                    if m:
+                        out.update(start_meeting(m))
+                    elif body.get("joinUrl"):
+                        out.update(start_meeting({"joinUrl": body["joinUrl"], "title": body.get("title") or "Meeting"}))
+                    else:
+                        raise KastrupError("no_meeting", detail=str(body.get("id", ""))[:60])
+                elif path == "/api/joinid":
+                    mid = re.sub(r"\D", "", str(body.get("meetingId", "")))
+                    if len(mid) < 9:
+                        raise KastrupError("bad_id")
+                    url = "https://teams.microsoft.com/meet/%s" % mid
+                    if body.get("passcode"):
+                        url += "?p=" + urllib.parse.quote(str(body["passcode"]))
+                    title = "Meeting " + " ".join(mid[i:i + 3] for i in range(0, len(mid), 3))
+                    out.update(start_meeting({"joinUrl": url, "title": title, "demo": MODE == "bar" and not room.page}))
+                elif path == "/api/meetnow":
+                    out.update(do_meet_now())
+                elif path == "/api/mic":
+                    room.do("mic")
+                elif path == "/api/camera":
+                    room.do("camera")
+                elif path == "/api/hand":
+                    room.do("hand")
+                elif path == "/api/leave":
+                    room.do("leave", timeout=30)
+                elif path == "/api/watch":
+                    src = VIDEO_SOURCES.get(str(body.get("source") or "reuters").lower())
+                    if not src:
+                        raise KastrupError("bad_request", detail="unknown video source")
+                    room.do("watch", src["name"], src["url"], timeout=60)
+                elif path == "/api/listening":
+                    room._set(putte=dict(room.s.get("putte") or {}, listening=bool(body.get("on")), at=0))
+                elif path == "/api/speak":
+                    return self._send(200, tts(str(body.get("text", ""))), "audio/mpeg")
+                elif path == "/api/spotify":
+                    out["spotify"] = spotify.act(str(body.get("action", "toggle")))
+                elif path == "/api/spotify/connect":
+                    out["pending"] = spotify.begin()
+                elif path == "/api/spotify/disconnect":
+                    spotify.disconnect()
+                elif path == "/api/watch/pause":
+                    room.do("watch_pause")
+                elif path == "/api/watch/stop":
+                    room.do("watch_stop", timeout=30)
+                elif path == "/api/volume":
+                    if room.audio.kind is None:
+                        raise KastrupError("settings", "Volume control isn't available here. On the tablet, install the Termux:API app." if MODE == "tablet"
+                                           else "Kastrup can't reach this computer's volume. Use the TV remote for now; it's in the log.")
+                    try:
+                        v = int(body["value"]) if body.get("value") is not None else room.snapshot()["vol"] + int(body.get("delta", 0))
+                    except (TypeError, ValueError):
+                        raise KastrupError("bad_request", detail="volume")
+                    room.do("volume", v)
+                elif path == "/api/settings":
+                    out["restart"] = save_settings(body.get("values") if isinstance(body.get("values"), dict) else {})
+                    out["settings"] = settings_payload()
+                elif path == "/api/ms365/signin":
+                    out["pending"] = graph.begin()
+                elif path == "/api/notes":
+                    out["url"] = write_speaker_notes(str(body.get("id", "")), str(body.get("points", ""))[:3000])
+                elif path == "/api/google/connect":
+                    out["pending"] = google.begin()
+                elif path == "/api/google/disconnect":
+                    google.disconnect()
+                elif path == "/api/ms365/signout":
+                    graph.signout()
+                elif path == "/api/restart":
+                    restart_soon()
+                elif path == "/api/tv":
+                    room.do("tv", bool(body.get("on")), timeout=25)
+                elif path == "/api/errors/clear":
+                    with _recent_lock:
+                        RECENT.clear()
+                elif path == "/api/clienterror":
+                    # the console reports its own script errors here, so they land in the same log
+                    now = time.time()
+                    if sum(1 for t in _client_errors if now - t < 60) < 20:
+                        _client_errors.append(now)
+                        warn("console error: %s (%s:%s) %s" % (str(body.get("message", ""))[:200], str(body.get("source", ""))[-60:],
+                                                               body.get("line", ""), str(body.get("stack", ""))[:600].replace("\n", " | ")))
+                else:
+                    raise KastrupError("not_found", detail=path)
+            out["state"] = room.snapshot()
+            self._json(out)
+        except Exception as e:
+            self._fail(e, "POST " + path)
+
+
+def mimetypes_guess(name):
+    import mimetypes
+    return mimetypes.guess_type(name)[0] or "application/octet-stream"
+
+
+def ensure_cert():
+    crt, key = os.path.join(DATA, "kastrup-cert.pem"), os.path.join(DATA, "kastrup-key.pem")
+    ip = lan_ip()
+    stamp = os.path.join(DATA, "kastrup-cert.ip")
+    if os.path.exists(crt) and os.path.exists(key) and os.path.exists(stamp) and open(stamp).read() == str(ip):
+        return crt, key
+    try:
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import NameOID
+    except ImportError:
+        return None
+    k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Kastrup")])
+    alt = [x509.DNSName("localhost"), x509.DNSName(socket.gethostname()), x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
+    if ip:
+        alt.append(x509.IPAddress(ipaddress.ip_address(ip)))
+    now = dt.datetime.now(UTC)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(k.public_key())
+            .serial_number(x509.random_serial_number()).not_valid_before(now - dt.timedelta(days=1))
+            .not_valid_after(now + dt.timedelta(days=3650))
+            .add_extension(x509.SubjectAlternativeName(alt), critical=False).sign(k, hashes.SHA256()))
+    with open(crt, "wb") as f:
+        f.write(cert.public_bytes(serialization.Encoding.PEM))
+    with open(key, "wb") as f:
+        f.write(k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL,
+                                serialization.NoEncryption()))
+    with open(stamp, "w") as f:
+        f.write(str(ip))
+    return crt, key
+
+
+# ---------------------------------------------------------------- console: a tablet that drives the Kastrup bar
+
+BAR = {"url": cfg("KASTRUP_BAR_URL").rstrip("/"), "ok": False, "seen": 0.0, "searching": False, "last_search": 0.0, "room": ""}
+_bar_lock = threading.Lock()
+_insecure = ssl.create_default_context()
+_insecure.check_hostname = False
+_insecure.verify_mode = ssl.CERT_NONE  # the bar's certificate is its own; the console trusts it on the local network
+
+
+def _ping_bar(url, timeout=1.5):
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/ping", timeout=timeout, context=_insecure) as r:
+            d = json.loads(r.read() or b"{}")
+        return d if d.get("ok") and d.get("mode") == "bar" else None
+    except Exception:
+        return None
+
+
+def _found(url, info):
+    with _bar_lock:
+        changed = BAR["url"] != url
+        BAR.update(url=url, ok=True, seen=time.time(), room=info.get("room", ""))
+    if changed:
+        log("Kastrup bar found at %s" % url)
+        try:
+            write_env(ENV_FILE, {"KASTRUP_BAR_URL": url})
+        except OSError as e:
+            warn("could not remember the bar address: %s" % e)
+
+
+def find_bar(block=False):
+    """Look for the bar: the remembered address first, then every address on this Wi-Fi."""
+    def run():
+        try:
+            if BAR["url"]:
+                info = _ping_bar(BAR["url"])
+                if info:
+                    return _found(BAR["url"], info)
+            ip = lan_ip()
+            if not ip:
+                return
+            port = cfg("KASTRUP_BAR_PORT", "8770")
+            base = ".".join(ip.split(".")[:3])
+            hosts = ["%s.%d" % (base, i) for i in range(1, 255) if "%s.%d" % (base, i) != ip]
+            from concurrent.futures import ThreadPoolExecutor
+            for scheme in ("https", "http"):
+                urls = ["%s://%s:%s" % (scheme, h, port) for h in hosts]
+                with ThreadPoolExecutor(max_workers=64) as pool:
+                    for url, info in zip(urls, pool.map(lambda u: _ping_bar(u, 0.8), urls)):
+                        if info:
+                            return _found(url, info)
+            log("no Kastrup bar answered on %s.x - still looking" % base)
+        finally:
+            with _bar_lock:
+                BAR["searching"] = False
+    with _bar_lock:
+        if BAR["searching"]:
+            return
+        BAR["searching"], BAR["last_search"] = True, time.time()
+    if block:
+        run()
+    else:
+        threading.Thread(target=run, name="find-bar", daemon=True).start()
+
+
+BACKUP = os.path.join(DATA, "bar-settings-backup.json")
+
+
+def _backup_read():
+    try:
+        with open(BACKUP, encoding="utf-8") as f:
+            d = json.load(f)
+            return d if isinstance(d, dict) and isinstance(d.get("values"), dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _backup_keep(settings):
+    """The tablet keeps a copy of the bar's settings, so a new or reinstalled bar gets them back in one tap.
+    Filled-in values are kept; an empty value from a fresh bar never wipes a saved one."""
+    try:
+        vals = {k: str((v or {}).get("value", "")) for k, v in (settings.get("values") or {}).items()}
+    except AttributeError:
+        return
+    old = (_backup_read() or {}).get("values", {})
+    merged = dict(old)
+    changed = False
+    defaults = {k: d for k, d, _ in SETTINGS}
+    for k, v in vals.items():
+        if v.strip() and v != defaults.get(k) and merged.get(k) != v:
+            merged[k] = v
+            changed = True
+    if not changed:
+        return
+    try:
+        with open(BACKUP + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"values": merged, "saved": time.time(), "room": merged.get("KASTRUP_ROOM_NAME", "")}, f, indent=1, ensure_ascii=False)
+        os.replace(BACKUP + ".tmp", BACKUP)
+    except OSError as e:
+        warn("could not keep the settings backup: %s" % e)
+
+
+def relay_status():
+    b = _backup_read()
+    return {"bar": BAR["url"], "connected": BAR["ok"], "seen": BAR["seen"] or None,
+            "searching": BAR["searching"], "room": BAR["room"], "version": VERSION,
+            "backup": {"saved": b.get("saved"), "room": b.get("room"), "count": len(b["values"]),
+                       "calendar": bool(b["values"].get("KASTRUP_ICS_URL"))} if b else None}
+
+
+class RelayHandler(Handler):
+    """The console page comes from this tablet; everything under /api/ goes on to the bar."""
+
+    def _forward(self, method):
+        path = self.path
+        if not BAR["url"]:
+            find_bar()
+            raise KastrupError("bar_offline", detail="no bar found yet")
+        body = None
+        if method == "POST":
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > MAX_BODY:
+                raise KastrupError("too_large", detail="%d bytes" % n)
+            body = self.rfile.read(n) if n else b""
+        headers = {"X-Kastrup-Pin": self.headers.get("X-Kastrup-Pin", ""),
+                   "Content-Type": self.headers.get("Content-Type", "application/json")}
+        slow = ("/api/speak", "/api/watch", "/api/watch/stop", "/api/background/refresh", "/api/voice", "/api/join", "/api/joinid", "/api/meetnow", "/api/leave", "/api/tv", "/api/ms365/signin", "/api/google/connect")
+        timeout = 150 if path.split("?")[0] in ("/api/notes", "/api/voice", "/api/background/refresh") and method == "POST" else 50 if path.split("?")[0] in slow else 20
+        req = urllib.request.Request(BAR["url"] + path, data=body, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=_insecure) as r:
+                status, raw, ctype = r.status, r.read(), r.headers.get("Content-Type", "application/json")
+        except urllib.error.HTTPError as e:
+            status, raw, ctype = e.code, e.read(), e.headers.get("Content-Type", "application/json")
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, ssl.SSLError, OSError) as e:
+            with _bar_lock:
+                BAR["ok"] = False
+            if time.time() - BAR["last_search"] > 20:
+                find_bar()
+            raise KastrupError("bar_offline", detail="%s: %s" % (BAR["url"], getattr(e, "reason", e)))
+        with _bar_lock:
+            BAR["ok"], BAR["seen"] = True, time.time()
+        p0 = path.split("?")[0]
+        if p0 == "/api/settings" and status == 200 and "json" in ctype:
+            try:
+                d0 = json.loads(raw)
+                _backup_keep(d0.get("settings") if method == "POST" else d0)
+            except (ValueError, AttributeError):
+                pass
+        if p0 in ("/api/state", "/api/settings") and status == 200 and "json" in ctype:
+            try:  # let the console know it's talking through this tablet
+                d = json.loads(raw)
+                if d.get("room"):
+                    BAR["room"] = d["room"]
+                d["relay"] = relay_status()
+                raw = json.dumps(d, ensure_ascii=False).encode("utf-8")
+            except ValueError:
+                pass
+        self._send(status, raw, ctype)
+
+    def _local(self, method, path):
+        if path == "/api/ping":
+            return self._json({"ok": True, "version": VERSION, "mode": "console", "relay": relay_status()})
+        if path == "/api/console":
+            return self._json(dict(relay_status(), ok=True))
+        if path == "/api/console/find" and method == "POST":
+            find_bar(block=True)
+            if not BAR["ok"]:
+                raise KastrupError("bar_offline", detail="search found nothing")
+            return self._json(dict(relay_status(), ok=True))
+        if path == "/api/console/restore" and method == "POST":
+            b = _backup_read()
+            if not b:
+                raise KastrupError("bad_request", detail="no settings saved on this tablet")
+            if not BAR["url"]:
+                raise KastrupError("bar_offline", detail="no bar found yet")
+            req = urllib.request.Request(BAR["url"] + "/api/settings", data=json.dumps({"values": b["values"]}).encode("utf-8"), method="POST",
+                                         headers={"Content-Type": "application/json", "X-Kastrup-Pin": b["values"].get("KASTRUP_PIN", "") or self.headers.get("X-Kastrup-Pin", "")})
+            try:
+                with urllib.request.urlopen(req, timeout=20, context=_insecure) as r:
+                    out = json.loads(r.read() or b"{}")
+            except urllib.error.HTTPError as e:
+                out = json.loads(e.read() or b"{}")
+            except (urllib.error.URLError, socket.timeout, OSError) as e:
+                raise KastrupError("bar_offline", detail=str(e))
+            log("settings restored to the bar from this tablet (%d values)" % len(b["values"]))
+            out["relay"] = relay_status()
+            return self._json(out, 200 if out.get("ok", True) else 400)
+        if path == "/api/console/set" and method == "POST":
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+            except ValueError:
+                raise KastrupError("bad_request", detail="JSON")
+            url = str(body.get("url", "")).strip().rstrip("/")
+            if url and not re.match(r"(?i)^https?://", url):
+                url = "https://" + url
+            if url and not re.search(r":\d+$", url):
+                url += ":" + cfg("KASTRUP_BAR_PORT", "8770")
+            info = _ping_bar(url, 3) if url else None
+            if not info and url.startswith("https://"):
+                alt = "http://" + url[8:]
+                info = _ping_bar(alt, 3)
+                url = alt if info else url
+            if not info:
+                raise KastrupError("bar_not_found", detail=url)
+            _found(url, info)
+            return self._json(dict(relay_status(), ok=True))
+        return None
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/bg/"):
+            try:
+                return self._forward("GET")
+            except Exception:
+                return self._send(404, b"not found", "text/plain")
+        if not path.startswith("/api/"):
+            return Handler.do_GET(self)
+        try:
+            if self._local("GET", path) is None:
+                self._forward("GET")
+        except Exception as e:
+            self._relay_fail(e, "GET " + path)
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        try:
+            if self._local("POST", path) is None:
+                self._forward("POST")
+        except Exception as e:
+            self._relay_fail(e, "POST " + path)
+
+    def _relay_fail(self, e, where):
+        err = e if isinstance(e, KastrupError) and e.code == "bar_offline" else as_kastrup_error(e, where)
+        self._json({"ok": False, "error": err.to_dict(), "relay": relay_status()}, err.status)
+
+
+def console_watch():
+    """Keep an eye on the bar so the console knows straight away when it's back."""
+    while True:
+        time.sleep(15)
+        if BAR["url"]:
+            info = _ping_bar(BAR["url"], 2)
+            with _bar_lock:
+                BAR["ok"] = bool(info)
+                if info:
+                    BAR["seen"] = time.time()
+        if not BAR["ok"] and time.time() - BAR["last_search"] > 60:
+            find_bar()
+
+
+def serve():
+    global SCHEME
+    host = "127.0.0.1" if MODE in ("tablet", "console") else "0.0.0.0"
+    srv = http.server.ThreadingHTTPServer((host, PORT), RelayHandler if MODE == "console" else Handler)
+    srv.daemon_threads = True
+    pair = None
+    if cfg("KASTRUP_HTTP") != "1" and MODE == "bar":
+        try:
+            pair = ensure_cert()
+            if not pair:
+                warn("no certificate tool (cryptography) - the console runs on http and voice needs https")
+        except Exception as e:
+            warn("could not make the https certificate (%s) - running on http" % e)
+    if pair:
+        try:
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(*pair)
+            srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+            SCHEME = "https"
+        except (ssl.SSLError, OSError) as e:
+            warn("certificate could not be loaded (%s) - running on http" % e)
+    threading.Thread(target=srv.serve_forever, name="web", daemon=True).start()
+    return srv
+
+
+def start_console_background():
+    """Run the tablet console inside another program - Putte Utsikt starts it from putteserver.
+    Returns True when the console is serving (or one is already running on this port)."""
+    if MODE != "console":
+        warn("start_console_background needs KASTRUP_MODE=console")
+        return False
+    try:
+        serve()
+    except OSError as e:
+        if e.errno in (errno.EADDRINUSE, 10048):
+            log("a Kastrup console is already running on port %d - using that one" % PORT)
+            return True
+        warn("Kastrup console did not start on port %d: %s" % (PORT, e))
+        return False
+    log("Kastrup %s console is running inside Putte: http://127.0.0.1:%d" % (VERSION, PORT))
+    find_bar()
+    threading.Thread(target=console_watch, name="console-watch", daemon=True).start()
+    return True
+
+
+def setup():
+    """One-time sign-ins, run from the 'Kastrup setup' shortcut."""
+    print("\nKastrup setup\n=============\n")
+    if MODE == "console":
+        print("Nothing to set up on this tablet: the console finds the Kastrup bar by itself.")
+        print("Run Kastrup setup on the Lenovo to sign in to Teams there.")
+        return
+    if MODE == "tablet":
+        graph.login()
+        return
+    print("Step 1 of 2 - Microsoft 365 calendar")
+    if CLIENT_ID:
+        graph.login()
+    else:
+        print("Skipped: add MS365_CLIENT_ID to kastrup.env to show your real meetings.")
+    print("\nStep 2 of 2 - Teams on the TV")
+    print("A browser window opens on Teams. Sign in with the room's Microsoft 365 account,")
+    print("allow camera and microphone if asked, then come back here and press Enter.")
+    os.environ["KASTRUP_WINDOWED"] = "1"
+    global WINDOWED
+    WINDOWED = True
+    r = Room.__new__(Room)
+    r.s, r.lock = {}, threading.Lock()
+    r._start_browser(show_home=False)
+    r.page.goto("https://teams.microsoft.com/v2/", wait_until="domcontentloaded", timeout=60000)
+    input("\nPress Enter when Teams shows your chats or calendar... ")
+    r.ctx.close()
+    r.pw.stop()
+    print("\nSetup done. Start Kastrup from the desktop shortcut.")
+
+
+def _hook(exc_type, exc, tb, where="kastrup"):
+    if issubclass(exc_type, KeyboardInterrupt):
+        return
+    exc.__traceback__ = tb
+    as_kastrup_error(exc, where)
+
+
+def main():
+    global room
+    sys.excepthook = lambda t, e, tb: _hook(t, e, tb, "main")
+    threading.excepthook = lambda a: _hook(a.exc_type, a.exc_value, a.exc_traceback, "thread %s" % getattr(a.thread, "name", ""))
+    for note in STARTUP_NOTES:
+        warn(note)
+    if "--setup" in sys.argv:
+        return setup()
+    if "--login" in sys.argv:
+        return graph.login()
+    try:
+        srv = serve()
+    except OSError as e:
+        if e.errno in (errno.EADDRINUSE, 10048):
+            print("\nPort %d is already in use. Kastrup is probably running already -" % PORT)
+            print("open http://127.0.0.1:%d, or stop it first (kastrup-stop)." % PORT)
+        elif e.errno in (errno.EACCES, 10013):
+            print("\nKastrup isn't allowed to use port %d. Pick another in kastrup.env (KASTRUP_PORT)." % PORT)
+        else:
+            print("\nKastrup could not start its server: %s" % e)
+        logger.error("server did not start on port %d: %s" % (PORT, e))
+        sys.exit(2)
+    if MODE == "console":
+        log("Kastrup %s console is running on this tablet: http://127.0.0.1:%d" % (VERSION, PORT))
+        find_bar()
+        threading.Thread(target=console_watch, name="console-watch", daemon=True).start()
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            srv.shutdown()
+        return
+    room = Room()
+    threading.Thread(target=room.watchdog, name="watchdog", daemon=True).start()
+    threading.Thread(target=background_watch, name="backgrounds", daemon=True).start()
+    ip = "127.0.0.1" if MODE == "tablet" else (lan_ip() or "this-pc")
+    log("Kastrup %s is running (%s)" % (VERSION, "on this tablet" if MODE == "tablet" else "bar by the TV"))
+    log("Console: %s://%s:%d" % (SCHEME, ip, PORT))
+    cal = {"m365": "Microsoft 365", "ics": "Outlook calendar link", "sample": "sample meetings"}.get(calendar_source(), "not connected (add the calendar link in Settings)")
+    log("Calendar: %s   Voice: %s" % (cal, "on" if ELEVEN else "needs ELEVENLABS_API_KEY"))
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        log("stopping")
+        srv.shutdown()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as e:
+        err = as_kastrup_error(e, "startup")
+        print("\nKastrup stopped: %s %s" % (err.message, err.hint))
+        sys.exit(1)
