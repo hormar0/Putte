@@ -1,0 +1,9 @@
+# keys, sign-ins and room data never go in the repository
+kastrup.env
+app/kastrup.env
+*.env
+!*.env.example
+app/data/
+data/
+*.log
+__pycache__/
