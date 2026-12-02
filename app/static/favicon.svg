@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#0A1B39"/>
+  <circle cx="256" cy="246" r="118" fill="none" stroke="#C88A3E" stroke-width="34"/>
+  <text x="244" y="306" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="700" font-size="150" fill="#F3EEE4">P</text>
+  <circle cx="352" cy="300" r="20" fill="#C88A3E"/>
+</svg>
