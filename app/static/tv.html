@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kastrup</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0A1B39;--copper:#C88A3E;--copper2:#E3B27A;--gold:#BFB182;--amber:#E9A94D;--text:#F3EEE4;--muted:rgba(243,238,228,.62)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(180deg,#0B1D3E 0%,#15305A 55%,#0A1B39 100%);color:var(--text);font:400 2vh/1.4 "Inter",system-ui,sans-serif;overflow:hidden;cursor:none}
+.glow{position:fixed;inset:0;background:radial-gradient(60% 50% at 75% 20%,rgba(233,169,77,.18),transparent 60%)}
+svg.land{position:fixed;left:0;right:0;bottom:0;width:100%;height:40%}
+.wrap{position:relative;height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:6vh 7vw}
+.brand{display:flex;align-items:center;gap:1.6vh}
+.ring{width:5.4vh;height:5.4vh;border-radius:50%;border:.5vh solid var(--copper);box-shadow:0 0 2vh rgba(233,169,77,.45)}
+.brand b{font:700 2.6vh/1 "Montserrat",sans-serif;letter-spacing:.14em}.brand b span{color:var(--copper)}
+.brand small{display:block;margin-top:.8vh;font:600 1.4vh/1 "Montserrat",sans-serif;letter-spacing:.3em;color:var(--gold)}
+.room{margin-left:auto;text-align:right;font:600 2.6vh/1.2 "Montserrat",sans-serif}
+.room span{display:block;font:400 1.8vh/1.4 "Inter",sans-serif;color:var(--muted)}
+.mid{align-self:center}
+.clock{font:500 11vh/1 "JetBrains Mono",monospace;letter-spacing:-.02em}
+.today{margin-top:1.6vh;display:flex;align-items:baseline;gap:1.4vw;flex-wrap:wrap;font:600 3vh/1.2 "Montserrat",sans-serif}
+.today .wk{padding:.5vh 1vw;border-radius:99px;border:1px solid rgba(227,178,122,.5);color:var(--copper2);font:600 2vh/1 "Montserrat",sans-serif;letter-spacing:.06em}
+.next{margin-top:4vh;font-size:3vh;color:var(--muted)}
+.next b{display:block;color:var(--text);font:700 5.6vh/1.1 "Montserrat",sans-serif;margin-top:1vh}
+.next em{font-style:normal;color:var(--amber)}
+.hint{font:500 italic 3vh/1 "Cormorant Garamond",Georgia,serif;color:var(--gold)}
+.mid{display:grid;grid-template-columns:1fr minmax(0,42vw);gap:5vw;align-items:center}
+.agenda{align-self:center;padding:2.6vh 2.4vw;border-radius:2vh;background:rgba(12,24,48,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px)}
+.agenda h2{margin:0 0 1.6vh;font:600 2vh/1 "Montserrat",sans-serif;color:var(--gold);letter-spacing:.06em}
+.row{display:grid;grid-template-columns:18vh 1fr auto;gap:1.6vw;align-items:center;padding:1.3vh 0;border-top:1px solid rgba(255,255,255,.08)}
+.row:first-of-type{border-top:0}
+.row time{font:500 2vh/1.2 "JetBrains Mono",monospace;color:var(--copper2);white-space:nowrap}
+.row b{display:block;font:600 2.3vh/1.25 "Inter",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font:400 1.6vh/1.3 "Inter",sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.past{opacity:.45}
+.row.live{margin:0 -1vw;padding:1.3vh 1vw;border-radius:1vh;background:rgba(227,178,122,.12);box-shadow:inset 3px 0 0 var(--copper2)}
+.badges{display:flex;gap:.6vw;flex-wrap:wrap;justify-content:flex-end}
+.row>div{min-width:0}
+.badge{padding:.6vh .8vw;border-radius:99px;font:600 1.4vh/1 "Montserrat",sans-serif;border:1px solid rgba(227,178,122,.45);color:var(--copper2)}
+.badge.notes{border-color:rgba(191,177,130,.5);color:var(--gold)}
+.empty{color:var(--muted);font-size:2vh}
+.photo{position:fixed;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity 2s ease}
+.photo.on{opacity:1}
+.scrim{position:fixed;inset:0;opacity:0;transition:opacity 2s ease;background:linear-gradient(180deg,rgba(10,27,57,.62) 0%,rgba(10,27,57,.28) 38%,rgba(10,27,57,.40) 62%,rgba(10,27,57,.80) 100%)}
+body.photo-on .scrim{opacity:1}
+body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .room,body.photo-on .next{text-shadow:0 .3vh 1.6vh rgba(3,8,20,.55)}
+.credit{position:fixed;right:3vw;bottom:2.4vh;font:500 1.5vh/1 "Inter",sans-serif;color:rgba(243,238,228,.6);text-shadow:0 1px 3px rgba(3,8,20,.8)}
+.side{display:flex;flex-direction:column;gap:2vh;align-self:center;min-width:0}
+.card[hidden],.side [hidden]{display:none!important}
+.side .agenda{align-self:stretch;width:auto}
+.card{display:flex;align-items:center;gap:1.6vw;padding:2vh 2vw;border-radius:2vh;background:rgba(12,24,48,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px)}
+.bigring{flex:none;width:8vh;height:8vh;border-radius:50%;border:.5vh solid var(--copper);box-shadow:0 0 2.4vh rgba(233,169,77,.35),inset 0 0 1.6vh rgba(233,169,77,.16);animation:breathe 4.8s ease-in-out infinite}
+.bigring.talk{border-color:#F26A21;box-shadow:0 0 3.4vh rgba(242,106,33,.6);animation-duration:1.4s}
+@keyframes breathe{0%,100%{transform:scale(.96)}50%{transform:scale(1.04)}}
+.pmeta{min-width:0}
+.pmeta .motto{display:block;font:500 italic 2.6vh/1.1 "Cormorant Garamond",Georgia,serif;color:var(--gold)}
+.pmeta span{display:block;margin-top:.6vh;font-size:2vh;color:var(--muted)}
+.pmeta span.live{color:var(--text);font-weight:500}
+.spart{flex:none;width:8vh;height:8vh;border-radius:1vh;background:#15305A center/cover no-repeat;border:1px solid rgba(255,255,255,.12)}
+.spmeta{flex:1;min-width:0}
+.spmeta b{display:block;font:600 2.3vh/1.25 "Montserrat",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spmeta small{display:block;font-size:1.8vh;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spmeta .dev{font:500 1.4vh/1.4 "JetBrains Mono",monospace;color:var(--copper2)}
+.spbar{margin-top:1vh;height:.4vh;border-radius:.4vh;background:rgba(255,255,255,.14);overflow:hidden}
+.spbar i{display:block;height:100%;width:0;background:var(--copper2);transition:width 1s linear}
+.spstate{flex:none;width:3vh;height:3vh;background:var(--copper2);clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%,65% 0)}
+.spstate.paused{clip-path:polygon(15% 0,100% 50%,15% 100%)}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<svg class="land" viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 250 C180 190 320 230 470 200 S760 150 930 190 1230 170 1440 210 V420 H0Z" fill="#1E3358" opacity=".85"/>
+  <path d="M0 300 C220 260 380 290 560 270 S880 240 1060 275 1300 262 1440 280 V420 H0Z" fill="#152A4C"/>
+  <path d="M0 350 C260 330 520 352 760 338 S1180 326 1440 344 V420 H0Z" fill="#0D2043"/>
+</svg>
+<div class="photo" id="bgA"></div><div class="photo" id="bgB"></div><div class="scrim"></div>
+<div class="credit" id="bgCredit" hidden></div>
+<div class="wrap">
+  <header style="display:flex;align-items:center">
+    <div class="brand"><i class="ring"></i><div><b>PUTTE<span>.</span></b><small>KASTRUP</small></div></div>
+    <div class="room" id="room">Mötesrummet<span id="detail"></span></div>
+  </header>
+  <div class="mid">
+    <div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="today"><span id="date"></span><span class="wk" id="week"></span></div>
+      <div class="next" id="next"></div>
+    </div>
+    <div class="side">
+      <div class="agenda" id="agendaBox" hidden><h2>TODAY</h2><div id="agenda"></div></div>
+      <div class="card puttecard">
+        <i class="bigring" id="tvRing"></i>
+        <div class="pmeta"><i class="motto">Svara alltid.</i><span id="putteSays">Hold the ring on the console to talk to Putte.</span></div>
+      </div>
+      <div class="card spcard" id="tvSp" hidden>
+        <i class="spart" id="tvArt"></i>
+        <div class="spmeta"><b id="tvTitle"></b><small id="tvArtist"></small><small class="dev" id="tvDev"></small><div class="spbar"><i id="tvProg"></i></div></div>
+        <i class="spstate" id="tvState"></i>
+      </div>
+    </div>
+  </div>
+  <div class="hint">Tap Join on the console.<span id="addr" style="display:block;margin-top:1.2vh;font:500 1.7vh/1 'JetBrains Mono',monospace;font-style:normal;color:rgba(243,238,228,.45)"></span></div>
+</div>
+<script>
+(function(){
+  var p = function(n){ return (n < 10 ? "0" : "") + n; };
+  function isoWeek(d){ var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); }
+  function tick(){ var d = new Date(); document.getElementById("clock").textContent = p(d.getHours()) + ":" + p(d.getMinutes());
+    document.getElementById("date").textContent = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    document.getElementById("week").textContent = "WEEK " + isoWeek(d); }
+  function load(){
+    fetch("/api/state").then(function(r){ return r.json(); }).then(function(s){
+      if (s.room) { document.getElementById("room").firstChild.nodeValue = s.room; document.getElementById("detail").textContent = s.detail || ""; }
+      document.getElementById("addr").textContent = s.consoleUrl ? "Console: " + s.consoleUrl : "";
+    }).catch(function(){});
+    fetch("/api/meetings").then(function(r){ return r.json(); }).then(function(d){
+      var m = (d.items || [])[0], el = document.getElementById("next");
+      if (!m) { el.innerHTML = "Nothing else booked today"; return; }
+      var st = new Date(m.start), mins = Math.round((st - new Date()) / 60000);
+      el.innerHTML = "<em></em><b></b>";
+      el.querySelector("em").textContent = mins > 0 ? "Next, in " + (mins < 60 ? mins + " min" : Math.floor(mins/60) + " h " + (mins%60) + " min") + " at " + p(st.getHours()) + ":" + p(st.getMinutes()) : "Now";
+      el.querySelector("b").textContent = m.title;
+    }).catch(function(){});
+  }
+  function esc(x){ var d = document.createElement("div"); d.textContent = x; return d.innerHTML; }
+  function agenda(){
+    var d = new Date(), ymd = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+    Promise.all([
+      fetch("/api/calendar?days=1&date=" + ymd).then(function(r){ return r.json(); }),
+      fetch("/api/notes").then(function(r){ return r.json(); }).catch(function(){ return {}; })
+    ]).then(function(res){
+      var cal = res[0] || {}, notes = (res[1] && res[1].notes) || {}, box = document.getElementById("agendaBox"), list = document.getElementById("agenda");
+      var items = (cal.items || []).filter(function(m){ return !m.allDay; });
+      box.hidden = !(cal.source === "m365" || cal.source === "ics" || cal.source === "sample");
+      if (box.hidden) return;
+      var now = new Date(), html = "";
+      items.forEach(function(m){
+        var st = new Date(m.start), en = new Date(m.end);
+        var cls = en < now ? " past" : st <= now && now < en ? " live" : "";
+        html += '<div class="row' + cls + '"><time>' + p(st.getHours()) + ":" + p(st.getMinutes()) + "–" + p(en.getHours()) + ":" + p(en.getMinutes()) + "</time>" +
+          "<div><b>" + esc(m.title) + "</b><small>" + esc(m.who || "") + "</small></div><div class=\"badges\">" +
+          (m.joinUrl ? '<span class="badge">Teams</span>' : "") + (notes[m.id] ? '<span class="badge notes">Notes</span>' : "") + "</div></div>";
+      });
+      list.innerHTML = html || '<div class="empty">Nothing booked today.</div>';
+    }).catch(function(){});
+  }
+  var PICKS = {
+    dawn:  { url: "https://images.unsplash.com/photo-1741776996525-380ddefca96f?w=1920&q=80&fm=jpg&fit=max", photographer: "William A Andersson", photographer_url: "https://unsplash.com/photos/ZDjZ8G5iYRs?utm_source=kastrup&utm_medium=referral", pick: true },
+    day:   { url: "https://images.unsplash.com/photo-1676930437582-e9f51443eb75?w=1920&q=80&fm=jpg&fit=max", photographer: "Casper van Battum", photographer_url: "https://unsplash.com/photos/bayK1sF0VMA?utm_source=kastrup&utm_medium=referral", pick: true },
+    dusk:  { url: "https://images.unsplash.com/photo-1722711236680-f132483147fa?w=1920&q=80&fm=jpg&fit=max", photographer: "Johan Sch\u00f6ld Ek", photographer_url: "https://unsplash.com/photos/015DDIjmZ1c?utm_source=kastrup&utm_medium=referral", pick: true },
+    night: { url: "https://images.unsplash.com/photo-1526644253653-a411eaafdfe6?w=1920&q=80&fm=jpg&fit=max", photographer: "David Becker", photographer_url: "https://unsplash.com/photos/58X3XfxxevU?utm_source=kastrup&utm_medium=referral", pick: true }
+  };
+  var BG = null, shown = "", front = "bgA";
+  function sceneNow(){ var h = new Date().getHours(); return h >= 5 && h < 9 ? "dawn" : h >= 9 && h < 17 ? "day" : h >= 17 && h < 21 ? "dusk" : "night"; }
+  function applyBg(){
+    var ph = (BG && BG.scenes && BG.scenes[sceneNow()]) || PICKS[sceneNow()], cr = document.getElementById("bgCredit");
+    if (!ph) { document.body.classList.remove("photo-on"); document.getElementById("bgA").classList.remove("on"); document.getElementById("bgB").classList.remove("on"); cr.hidden = true; shown = ""; return; }
+    if (shown === ph.url) return;
+    var img = new Image();
+    img.onload = function(){
+      var back = front === "bgA" ? "bgB" : "bgA", b = document.getElementById(back);
+      b.style.backgroundImage = 'url("' + ph.url + '")'; b.classList.add("on");
+      document.getElementById(front).classList.remove("on"); front = back; shown = ph.url;
+      document.body.classList.add("photo-on");
+      cr.textContent = ph.photographer && !ph.own ? "Photo: " + ph.photographer + " on Unsplash" : "";
+      cr.hidden = !cr.textContent;
+    };
+    img.src = ph.url;
+  }
+  function loadBg(){ fetch("/api/background").then(function(r){ return r.json(); }).then(function(d){ if (d && d.ok) { BG = d; applyBg(); } }).catch(function(){}); }
+  function esc2(x){ var d = document.createElement("div"); d.textContent = x || ""; return d.innerHTML; }
+  var lastSaid = 0;
+  function putte(){
+    fetch("/api/state").then(function(r){ return r.json(); }).then(function(s){
+      var t = s.putte || {}, el = document.getElementById("putteSays"), ring = document.getElementById("tvRing");
+      var fresh = t.at && (Date.now() / 1000 - t.at) < 15;
+      ring.classList.toggle("talk", !!(t.listening || fresh));
+      if (fresh && t.text) { el.textContent = t.text; el.className = "live"; }
+      else if (t.listening) { el.textContent = "Listening…"; el.className = "live"; }
+      else { el.textContent = "Hold the ring on the console to talk to Putte."; el.className = ""; }
+    }).catch(function(){});
+  }
+  function music(){
+    fetch("/api/spotify").then(function(r){ return r.json(); }).then(function(d){
+      var box = document.getElementById("tvSp");
+      box.hidden = !(d && d.connected && d.active);
+      if (box.hidden) return;
+      document.getElementById("tvTitle").textContent = d.title;
+      document.getElementById("tvArtist").textContent = d.artist;
+      document.getElementById("tvDev").textContent = d.device ? "On " + d.device : "";
+      document.getElementById("tvArt").style.backgroundImage = d.art ? 'url("' + d.art + '")' : "";
+      document.getElementById("tvProg").style.width = d.duration ? Math.min(100, 100 * d.progress / d.duration) + "%" : "0";
+      document.getElementById("tvState").className = "spstate" + (d.playing ? "" : " paused");
+    }).catch(function(){});
+  }
+  tick(); load(); agenda(); applyBg(); loadBg(); putte(); music(); setInterval(putte, 1500); setInterval(music, 5000); setInterval(tick, 1000); setInterval(load, 30000); setInterval(agenda, 60000); setInterval(loadBg, 600000); setInterval(applyBg, 60000);
+})();
+</script>
+</body>
+</html>
