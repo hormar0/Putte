@@ -29,17 +29,24 @@ foreach ($b in Get-ChildItem "$dst\static\*.b64" -ErrorAction SilentlyContinue) 
 }
 Write-Host "Installed the newest Putte from GitHub into $dst"
 
-# restart Putte through its own API, if it is running
+# restart Putte through its own API, if it is running (try new and old PIN header names)
 $pin = ""
 if (Test-Path "$dst\kastrup.env") {
     $m = Select-String -Path "$dst\kastrup.env" -Pattern '^\s*KASTRUP_PIN\s*=\s*"?(\d+)"?' -ErrorAction SilentlyContinue
     if ($m) { $pin = $m.Matches[0].Groups[1].Value }
 }
-try {
-    $h = @{ "Content-Type" = "application/json" }
-    if ($pin) { $h["X-Putte-Pin"] = $pin }
-    Invoke-WebRequest -Uri "https://127.0.0.1:8770/api/restart" -Method POST -Headers $h -Body "{}" -SkipCertificateCheck -TimeoutSec 10 | Out-Null
+$restarted = $false
+foreach ($hdr in @("X-Putte-Pin", "X-Kastrup-Pin")) {
+    try {
+        $h = @{ "Content-Type" = "application/json" }
+        if ($pin) { $h[$hdr] = $pin }
+        Invoke-WebRequest -Uri "https://127.0.0.1:8770/api/restart" -Method POST -Headers $h -Body "{}" -SkipCertificateCheck -TimeoutSec 10 | Out-Null
+        $restarted = $true
+        break
+    } catch { }
+}
+if ($restarted) {
     Write-Host "Putte updated and restarted."
-} catch {
-    Write-Host "Putte updated. It wasn't running - start it with the shortcut on the desktop."
+} else {
+    Write-Host "Putte updated. It wasn't running (or refused the restart) - start it with the Putte shortcut on the desktop."
 }
