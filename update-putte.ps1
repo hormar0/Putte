@@ -20,9 +20,16 @@ if (-not (Test-Path "$src\.git")) {
 # install the app files over the running install (env, tokens, data stay)
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
 Copy-Item -Force "$src\app\*" $dst -Recurse
+
+# the icon files travel as base64 text in git (*.b64) - decode them into real files
+foreach ($b in Get-ChildItem "$dst\static\*.b64" -ErrorAction SilentlyContinue) {
+    $name = $b.Name -replace '\.b64$', ''
+    [IO.File]::WriteAllBytes("$dst\static\$name", [Convert]::FromBase64String((Get-Content $b.FullName -Raw)))
+    Write-Host "Decoded $name"
+}
 Write-Host "Installed the newest Putte from GitHub into $dst"
 
-# restart Kastrup through its own API, if it is running
+# restart Putte through its own API, if it is running
 $pin = ""
 if (Test-Path "$dst\kastrup.env") {
     $m = Select-String -Path "$dst\kastrup.env" -Pattern '^\s*KASTRUP_PIN\s*=\s*"?(\d+)"?' -ErrorAction SilentlyContinue
@@ -30,7 +37,7 @@ if (Test-Path "$dst\kastrup.env") {
 }
 try {
     $h = @{ "Content-Type" = "application/json" }
-    if ($pin) { $h["X-Kastrup-Pin"] = $pin }
+    if ($pin) { $h["X-Putte-Pin"] = $pin }
     Invoke-WebRequest -Uri "https://127.0.0.1:8770/api/restart" -Method POST -Headers $h -Body "{}" -SkipCertificateCheck -TimeoutSec 10 | Out-Null
     Write-Host "Putte updated and restarted."
 } catch {

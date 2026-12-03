@@ -39,10 +39,12 @@ if (Test-Path "$dst\kastrup.py") {
     # fresh install into C:\kastrup
     New-Item -ItemType Directory -Force -Path $dst | Out-Null
     Copy-Item -Force "$src\app\*" $dst -Recurse
-    if (-not (Test-Path "$dst\kastrup.env")) { Copy-Item "$dst\kastrup.env.example" "$dst\kastrup.env" }
-    if (-not (Test-Path "$dst\static\icon-192.png")) {
-        Write-Host "Note: icon-192.png / icon-512.png are binary and not in git - copy them from an old Kastrup.zip into $dst\static if you want the app icon."
+    # the icon files travel as base64 text in git (*.b64) - decode them into real files
+    foreach ($b in Get-ChildItem "$dst\static\*.b64" -ErrorAction SilentlyContinue) {
+        $name = $b.Name -replace '\.b64$', ''
+        [IO.File]::WriteAllBytes("$dst\static\$name", [Convert]::FromBase64String((Get-Content $b.FullName -Raw)))
     }
+    if (-not (Test-Path "$dst\kastrup.env")) { Copy-Item "$dst\kastrup.env.example" "$dst\kastrup.env" }
     if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
         winget install -e --id Python.Python.3.13 --source winget --accept-source-agreements --accept-package-agreements
         $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
@@ -53,18 +55,19 @@ if (Test-Path "$dst\kastrup.py") {
     Write-Host "Putte installed in $dst and started. Edit $dst\kastrup.env (room name, calendar link, PIN), then open the console: the TV shows the address."
 }
 
-# 4. shortcuts on the desktop and START WITH WINDOWS (idempotent - always ensured)
+# 4. shortcuts on the desktop and START WITH WINDOWS (idempotent - always ensured, with the Putte icon)
 $ws = New-Object -ComObject WScript.Shell
 $desk = [Environment]::GetFolderPath("Desktop")
+$ico = "$dst\static\putte-icon.ico,0"
 foreach ($s in @(@("Putte", "Kastrup.bat"), @("Putte setup", "Kastrup_Setup.bat"), @("Putte update", "Kastrup_Update.bat"))) {
     $l = $ws.CreateShortcut("$desk\$($s[0]).lnk")
-    $l.TargetPath = "$dst\$($s[1])"; $l.WorkingDirectory = $dst; $l.Save()
+    $l.TargetPath = "$dst\$($s[1])"; $l.WorkingDirectory = $dst; $l.IconLocation = $ico; $l.Save()
 }
-Set-Content -Path "$desk\Putte settings.url" -Value "[InternetShortcut]`r`nURL=https://localhost:8770/settings`r`n" -Encoding ASCII
+Set-Content -Path "$desk\Putte settings.url" -Value "[InternetShortcut]`r`nURL=https://localhost:8770/settings`r`nIconFile=$dst\static\putte-icon.ico`r`nIconIndex=0`r`n" -Encoding ASCII
 $startup = [Environment]::GetFolderPath("Startup")
 $l = $ws.CreateShortcut("$startup\Putte.lnk")
-$l.TargetPath = "$dst\Kastrup.bat"; $l.WorkingDirectory = $dst; $l.WindowStyle = 7; $l.Save()
-Write-Host "Shortcuts created. Putte now starts with Windows (Startup folder: Putte.lnk)."
+$l.TargetPath = "$dst\Kastrup.bat"; $l.WorkingDirectory = $dst; $l.WindowStyle = 7; $l.IconLocation = $ico; $l.Save()
+Write-Host "Shortcuts created with the Putte icon. Putte now starts with Windows (Startup folder: Putte.lnk)."
 
 # 5. open the console port in the firewall (asks for admin once)
 netsh advfirewall firewall delete rule name=Putte-console >$null 2>&1
