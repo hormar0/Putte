@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="theme-color" content="#0A1B39">
-<title>Kastrup</title>
+<title>Putte</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -436,7 +435,7 @@ html.embed .app{padding-top:4px;max-width:none}
 
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="tile"><i></i></span><div><b>PUTTE<span>.</span></b><small>KASTRUP</small></div></div>
+    <div class="brand"><span class="tile"><i></i></span><div><b>PUTTE<span>.</span></b><small>MEETING ROOM</small></div></div>
     <div class="roomname"><span id="roomName" style="display:inline;font:600 15px/1.2 var(--head);color:var(--text)">Mötesrummet</span><span id="roomDetail"></span></div>
     <div class="seg viewseg" id="viewSeg" role="group" aria-label="View">
       <button type="button" data-view="now" aria-pressed="true">Now</button>
@@ -613,7 +612,7 @@ html.embed .app{padding-top:4px;max-width:none}
       <section class="glass setcard" id="tabletCard" hidden>
         <h2>This tablet</h2>
         <p class="status" id="relayStatus"><i></i><span></span></p>
-        <label class="fld"><span>Kastrup bar address</span>
+        <label class="fld"><span>Putte bar address</span>
           <span class="inrow"><input class="mono" id="barAddr" spellcheck="false" autocomplete="off" placeholder="https://192.168.50.59:8770"><button class="ghost" type="button" id="barUse">Use</button></span>
           <small>Found by itself on the Wi-Fi. Type the address the TV shows if you ever need to.</small></label>
         <div class="btnrow"><button class="ghost" type="button" id="barFind">Find the bar again</button></div>
@@ -691,7 +690,7 @@ html.embed .app{padding-top:4px;max-width:none}
       <section class="glass setcard">
         <h2>About</h2>
         <dl class="about"><dt>Version</dt><dd id="abVer"></dd><dt>Running</dt><dd id="abMode" style="font-family:var(--body);font-size:13.5px"></dd><dt>Settings file</dt><dd id="abFile"></dd><dt>Log</dt><dd id="abLog"></dd></dl>
-        <div class="btnrow"><button class="ghost" id="restartBtn">Restart Kastrup</button></div>
+        <div class="btnrow"><button class="ghost" id="restartBtn">Restart Putte</button></div>
       </section>
     </div>
     <div class="savebar"><span id="saveNote">Saved to kastrup.env</span><button class="join small" id="saveBtn" disabled>Save</button></div>
@@ -701,7 +700,7 @@ html.embed .app{padding-top:4px;max-width:none}
 
 <div class="reply" id="reply" hidden><b>Putte</b><span id="replyText"></span><button class="join" id="replyOpen" hidden style="margin-top:12px;padding:12px 22px;font-size:15px">Open Teams</button></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="offline" id="offline" hidden><div><b id="offTitle">Looking for Kastrup</b><p id="offText">Checking the connection…</p><button class="ghost" id="offRetry" type="button">Try now</button> <button class="ghost" id="offAddr" type="button" hidden>Enter the address</button><small id="offCount"></small></div></div>
+<div class="offline" id="offline" hidden><div><b id="offTitle">Looking for Putte</b><p id="offText">Checking the connection…</p><button class="ghost" id="offRetry" type="button">Try now</button> <button class="ghost" id="offAddr" type="button" hidden>Enter the address</button><small id="offCount"></small></div></div>
 
 <dialog id="idDlg" aria-labelledby="idTitle">
   <h2 id="idTitle">Join with meeting ID</h2>
@@ -735,7 +734,7 @@ html.embed .app{padding-top:4px;max-width:none}
 
 <dialog id="pinDlg" class="pinbox" aria-labelledby="pinTitle">
   <h2 id="pinTitle">Room PIN</h2>
-  <p class="hint" style="margin:0 0 12px">Enter the PIN set on the Kastrup bar.</p>
+  <p class="hint" style="margin:0 0 12px">Enter the PIN set on the Putte bar.</p>
   <input id="pinIn" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Room PIN">
   <div class="dlgact"><button class="join" id="pinOk">Unlock</button></div>
 </dialog>
@@ -757,7 +756,7 @@ html.embed .app{padding-top:4px;max-width:none}
   var voiceAudio = null;
   function speak(text){
     if (!text || S.speak === false) return;
-    var opt = { method: "POST", headers: { "X-Kastrup-Pin": pin, "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) };
+    var opt = { method: "POST", headers: { "X-Putte-Pin": pin, "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) };
     fetch("/api/speak", opt).then(function(r){
       var ct = r.headers.get("Content-Type") || "";
       if (!r.ok || ct.indexOf("audio") < 0) throw new Error("no audio");
@@ -789,7 +788,7 @@ html.embed .app{padding-top:4px;max-width:none}
   var fails = 0, relayInfo = null;
   var SLOW = { "/api/spotify/connect": 40000, "/api/watch": 60000, "/api/watch/stop": 30000, "/api/notes": 150000, "/api/google/connect": 25000, "/api/voice": 150000, "/api/join": 30000, "/api/joinid": 30000, "/api/meetnow": 30000, "/api/leave": 35000, "/api/tv": 30000, "/api/ms365/signin": 25000 };
   function api(path, body, raw, quiet){
-    var opt = { method: body === undefined && !raw ? "GET" : "POST", headers: { "X-Kastrup-Pin": pin } };
+    var opt = { method: body === undefined && !raw ? "GET" : "POST", headers: { "X-Putte-Pin": pin } };
     if (raw) { opt.body = raw; opt.headers["Content-Type"] = raw.type || "audio/webm"; }
     else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
     var ctl = window.AbortController ? new AbortController() : null, timer = null;
@@ -798,9 +797,9 @@ html.embed .app{padding-top:4px;max-width:none}
       return r.text().then(function(txt){
         var d;
         try { d = txt ? JSON.parse(txt) : {}; }
-        catch (e) { d = { ok: false, error: { code: "bad_answer", message: "Kastrup sent an answer the console couldn't read.", hint: "Reload the console. If it happens again, restart Kastrup." } }; }
+        catch (e) { d = { ok: false, error: { code: "bad_answer", message: "Putte sent an answer the console couldn't read.", hint: "Reload the console. If it happens again, restart Putte." } }; }
         if (r.status === 401 && d.error && d.error.code === "pin") { askPin(); var pe = new Error("pin"); pe.pin = true; throw pe; }
-        if (!r.ok && d.ok !== false) d = { ok: false, error: { code: "http", message: "Kastrup answered with an error (" + r.status + ").", hint: "Try again." } };
+        if (!r.ok && d.ok !== false) d = { ok: false, error: { code: "http", message: "Putte answered with an error (" + r.status + ").", hint: "Try again." } };
         return d;
       });
     }).then(function(d){
@@ -818,11 +817,11 @@ html.embed .app{padding-top:4px;max-width:none}
       clearTimeout(timer);
       if (e.pin || e.bar) throw e;
       if (e.name === "AbortError") {
-        if (!quiet) showError({ code: "timeout", message: "Kastrup took too long to answer.", hint: "It may still be finishing the last step. Try again in a moment." }, { retry: function(){ api(path, body, raw); } });
+        if (!quiet) showError({ code: "timeout", message: "Putte took too long to answer.", hint: "It may still be finishing the last step. Try again in a moment." }, { retry: function(){ api(path, body, raw); } });
       } else {
         fails++;
         if (fails >= 2) setOnline(false);
-        else if (!quiet) showError({ code: "unreachable", message: "The console lost contact with Kastrup.", hint: "Trying again…" });
+        else if (!quiet) showError({ code: "unreachable", message: "The console lost contact with Putte.", hint: "Trying again…" });
       }
       throw e;
     });
@@ -839,7 +838,7 @@ html.embed .app{padding-top:4px;max-width:none}
     var c = err.code || "";
     if (c === "ms365_signin") return ["Sign in", function(){ openSettings(); setTimeout(function(){ $("msSignIn").click(); }, 400); }];
     if (/^ms365_(not_set|permission)$|^voice_(key|not_set)$|^sample$|^settings_file$/.test(c)) return ["Open Settings", function(){ openSettings(); }];
-    if (c === "browser_down") return ["Restart Kastrup", restartKastrup];
+    if (c === "browser_down") return ["Restart Putte", restartPutte];
     if (c === "internal") return ["See problems", function(){ openSettings("problems"); }];
     if (opts && opts.retry && /^(timeout|ms365_down|ms365_busy|voice_down|teams_join|offline|http|tv_error)$/.test(c)) return ["Try again", opts.retry];
     return null;
@@ -868,16 +867,16 @@ html.embed .app{padding-top:4px;max-width:none}
   var offWhy = "";
   function setOnline(ok, why){
     var o = $("offline");
-    if (ok) { if (!o.hidden) { o.hidden = true; clearAlert("unreachable"); toast(offWhy === "bar" ? "Connected to the Kastrup bar" : "Connected to Kastrup again"); } offWhy = ""; return; }
+    if (ok) { if (!o.hidden) { o.hidden = true; clearAlert("unreachable"); toast(offWhy === "bar" ? "Connected to the Putte bar" : "Connected to Putte again"); } offWhy = ""; return; }
     offWhy = why || "";
     var local = location.hostname === "127.0.0.1" || location.hostname === "localhost";
     if (why === "bar") {
-      $("offTitle").textContent = "Looking for the Kastrup bar";
-      $("offText").textContent = "Check that the Lenovo is on, Kastrup is running on it, and this tablet is on the same Wi-Fi. This screen connects by itself.";
+      $("offTitle").textContent = "Looking for the Putte bar";
+      $("offText").textContent = "Check that the Lenovo is on, Putte is running on it, and this tablet is on the same Wi-Fi. This screen connects by itself.";
     } else {
-      $("offTitle").textContent = local ? "Kastrup isn't running on this tablet" : "Looking for the Kastrup bar";
+      $("offTitle").textContent = local ? "Putte isn't running on this tablet" : "Looking for the Putte bar";
       $("offText").textContent = local ? "Open Termux and type kastrup to start it. This screen reconnects by itself."
-        : "Check that Kastrup is running on the computer by the TV and that this tablet is on the same Wi-Fi.";
+        : "Check that Putte is running on the computer by the TV and that this tablet is on the same Wi-Fi.";
     }
     $("offAddr").hidden = why !== "bar";
     $("offCount").textContent = "Tried " + fails + " times";
@@ -889,8 +888,8 @@ html.embed .app{padding-top:4px;max-width:none}
   });
   function setBarAddress(addr){
     return api("/api/console/set", { url: addr }, undefined, true).then(function(d){
-      if (d && d.ok) { toast("Connected to the Kastrup bar"); setOnline(true); poll(); loadMeetings(); return true; }
-      showError(d && d.error ? d.error : "No Kastrup bar answered at that address."); return false;
+      if (d && d.ok) { toast("Connected to the Putte bar"); setOnline(true); poll(); loadMeetings(); return true; }
+      showError(d && d.error ? d.error : "No Putte bar answered at that address."); return false;
     }).catch(function(){ return false; });
   }
   $("offAddr").addEventListener("click", function(){
@@ -900,7 +899,7 @@ html.embed .app{padding-top:4px;max-width:none}
 
   function reportClient(msg, src, line, stack){
     try {
-      fetch("/api/clienterror", { method: "POST", headers: { "Content-Type": "application/json", "X-Kastrup-Pin": pin },
+      fetch("/api/clienterror", { method: "POST", headers: { "Content-Type": "application/json", "X-Putte-Pin": pin },
         body: JSON.stringify({ message: String(msg).slice(0, 300), source: String(src || ""), line: line || "", stack: String(stack || "").slice(0, 1500) }) }).catch(function(){});
     } catch (e) {}
   }
@@ -1022,7 +1021,7 @@ html.embed .app{padding-top:4px;max-width:none}
     r.classList.toggle("muted", !S.mic || joining);
     r.setAttribute("aria-label", S.mic ? "Room microphone is on. Tap to mute" : "Room is muted. Tap to unmute");
     $("micState").textContent = joining && S.signin ? "Sign in on the Lenovo" : joining ? "Joining " + (S.title || "the meeting") + "…" : leaving ? "Leaving…" : S.mic ? "The room can be heard" : "The room is muted";
-    $("micSub").textContent = joining && S.signin ? "Teams asks for your account. Kastrup joins as soon as you're done." : joining ? "It shows on the TV in a moment" : S.mic ? "Tap the ring to mute" : "Tap the ring to unmute";
+    $("micSub").textContent = joining && S.signin ? "Teams asks for your account. Putte joins as soon as you're done." : joining ? "It shows on the TV in a moment" : S.mic ? "Tap the ring to mute" : "Tap the ring to unmute";
     var cam = $("camBtn"); cam.setAttribute("aria-pressed", !!S.cam); cam.classList.toggle("off", !S.cam);
     cam.querySelector("span").textContent = S.cam ? "Camera on" : "Camera off";
     $("shareBox").hidden = !shareOpen; $("shareBtn").setAttribute("aria-pressed", shareOpen);
@@ -1087,7 +1086,7 @@ html.embed .app{padding-top:4px;max-width:none}
   function startHold(){
     if (holding) return; holding = true; pressAt = Date.now();
     ring.classList.add("live"); presence("Listening…", true);
-    fetch("/api/listening", { method: "POST", headers: { "X-Kastrup-Pin": pin, "Content-Type": "application/json" }, body: '{"on":true}' }).catch(function(){});
+    fetch("/api/listening", { method: "POST", headers: { "X-Putte-Pin": pin, "Content-Type": "application/json" }, body: '{"on":true}' }).catch(function(){});
     if (S.stt && navigator.mediaDevices && window.MediaRecorder) {
       chunks = [];
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
@@ -1104,7 +1103,7 @@ html.embed .app{padding-top:4px;max-width:none}
   function endHold(){
     if (!holding) return; holding = false;
     ring.classList.remove("live");
-    fetch("/api/listening", { method: "POST", headers: { "X-Kastrup-Pin": pin, "Content-Type": "application/json" }, body: '{"on":false}' }).catch(function(){});
+    fetch("/api/listening", { method: "POST", headers: { "X-Putte-Pin": pin, "Content-Type": "application/json" }, body: '{"on":false}' }).catch(function(){});
     var short = Date.now() - pressAt < 350;
     if (rec && rec.state !== "inactive") {
       var r0 = rec;
@@ -1462,7 +1461,7 @@ html.embed .app{padding-top:4px;max-width:none}
     $("evNotesMake").hidden = !!have || !notesReady;
     $("evNotesOff").hidden = !!have || notesReady;
     if (have) $("evNotesOpen").href = have.url;
-    $("evNotesMsg").textContent = have ? "Saved in Google Docs, in the Kastrup speaker notes folder."
+    $("evNotesMsg").textContent = have ? "Saved in Google Docs, in the Putte speaker notes folder."
       : notesReady ? "Claude drafts them from the invite and your points, and saves them to Google Docs."
       : "Connect Google Docs in Settings to keep speaker notes. The Claude key comes from putte.env.";
     $("evPoints").value = "";
@@ -1540,7 +1539,7 @@ html.embed .app{padding-top:4px;max-width:none}
     var st = $("gStatus"), p = g.pending;
     st.className = "status" + (g.connected ? " good" : p && !p.error ? " wait" : "");
     st.querySelector("span").textContent = g.connected
-      ? "Connected" + (g.email ? " as " + g.email : "") + ". Speaker notes go to the Kastrup speaker notes folder in your Drive." + (agent === false ? " Add ANTHROPIC_API_KEY to putte.env for the notes agent." : "")
+      ? "Connected" + (g.email ? " as " + g.email : "") + ". Speaker notes go to the Putte speaker notes folder in your Drive." + (agent === false ? " Add ANTHROPIC_API_KEY to putte.env for the notes agent." : "")
       : p && !p.error ? "Waiting for you to connect…"
       : g.set ? "Not connected. Tap Connect." : "Add a Google client to keep speaker notes in Google Docs.";
     $("gCode").hidden = !p;
@@ -1563,8 +1562,8 @@ html.embed .app{padding-top:4px;max-width:none}
     if (!r) return;
     var st = $("relayStatus");
     st.className = "status" + (r.connected ? " good" : r.searching ? " wait" : "");
-    st.querySelector("span").textContent = r.connected ? "Connected to the Kastrup bar" + (r.room ? " in " + r.room : "") + "."
-      : r.searching ? "Looking for the Kastrup bar on the Wi-Fi…" : "Not connected to a Kastrup bar.";
+    st.querySelector("span").textContent = r.connected ? "Connected to the Putte bar" + (r.room ? " in " + r.room : "") + "."
+      : r.searching ? "Looking for the Putte bar on the Wi-Fi…" : "Not connected to a Putte bar.";
     if (document.activeElement !== $("barAddr")) $("barAddr").value = r.bar || "";
     var bs = $("backupStatus"), b = r.backup;
     bs.className = "status" + (b ? " good" : "");
@@ -1583,15 +1582,15 @@ html.embed .app{padding-top:4px;max-width:none}
   function offerRestore(d){
     if (restoreOffered || !d || !d.relay || !d.relay.backup || !d.relay.backup.calendar || (d.ics && d.ics.set)) return;
     restoreOffered = true;
-    showError({ code: "restore", message: "This Kastrup bar is new or reinstalled.", hint: "Put back the settings saved on this tablet" + (d.relay.backup.room ? " for " + d.relay.backup.room : "") + ": calendar link, room name and keys." },
+    showError({ code: "restore", message: "This Putte bar is new or reinstalled.", hint: "Put back the settings saved on this tablet" + (d.relay.backup.room ? " for " + d.relay.backup.room : "") + ": calendar link, room name and keys." },
               { banner: true, action: ["Restore", restoreSettings] });
   }
   /* on the tablet: read the bar's settings once at start, so the copy stays fresh and a new bar is noticed */
   setTimeout(function(){ api("/api/settings", undefined, undefined, true).then(function(d){ if (d && d.values) offerRestore(d); }).catch(function(){}); }, 2500);
   $("barUse").addEventListener("click", function(){ var a = $("barAddr").value.trim(); if (a) setBarAddress(a).then(function(ok){ if (ok) api("/api/console", undefined, undefined, true).then(renderRelay); }); });
   $("barFind").addEventListener("click", function(){
-    toast("Searching the Wi-Fi for the Kastrup bar…");
-    api("/api/console/find", {}, undefined, true).then(function(d){ renderRelay(d && d.bar !== undefined ? d : d && d.relay); if (d && d.ok) toast("Found the Kastrup bar"); }).catch(function(){ api("/api/console", undefined, undefined, true).then(renderRelay).catch(function(){}); });
+    toast("Searching the Wi-Fi for the Putte bar…");
+    api("/api/console/find", {}, undefined, true).then(function(d){ renderRelay(d && d.bar !== undefined ? d : d && d.relay); if (d && d.ok) toast("Found the Putte bar"); }).catch(function(){ api("/api/console", undefined, undefined, true).then(renderRelay).catch(function(){}); });
   });
   function fillSettings(d){
     SET = d; dirty = {};
@@ -1613,7 +1612,7 @@ html.embed .app{padding-top:4px;max-width:none}
     ic.className = "status" + (icsd.ok ? " good" : icsd.set && icsd.error ? " wait" : "");
     ic.querySelector("span").textContent = !icsd.set ? "Not set. Paste your Outlook calendar link to see your meetings here."
       : icsd.ok ? "Connected. Your meetings show in Now, Day and Week" + (icsd.updated ? " (read " + hm(new Date(icsd.updated * 1000)) + ")." : ".")
-      : icsd.error ? icsd.error + " Check the link, then Save again." : "Saved. Kastrup reads it in a moment.";
+      : icsd.error ? icsd.error + " Check the link, then Save again." : "Saved. Putte reads it in a moment.";
     if (d.calendar === "m365") ic.querySelector("span").textContent += " Microsoft 365 sign-in is used first.";
     var v = $("voiceStatus");
     v.className = "status" + (d.voice.set ? " good" : "");
@@ -1621,7 +1620,7 @@ html.embed .app{padding-top:4px;max-width:none}
     if (d.background) { BG = d.background; applyBg(); renderBgCard(d.background); }
     renderSpSettings(d.spotify);
     $("abVer").textContent = d.version;
-    $("abMode").textContent = d.mode === "tablet" ? "Everything on this tablet" : "Kastrup bar by the TV";
+    $("abMode").textContent = d.mode === "tablet" ? "Everything on this tablet" : "Putte bar by the TV";
     $("abFile").textContent = d.file; $("abLog").textContent = d.log;
     $("saveBtn").disabled = true; $("saveNote").textContent = "Saved to kastrup.env";
   }
@@ -1629,7 +1628,7 @@ html.embed .app{padding-top:4px;max-width:none}
     var st = $("msStatus"), p = m.pending;
     st.className = "status" + (m.signedIn ? " good" : p ? " wait" : "");
     st.querySelector("span").textContent = m.signedIn ? "Signed in" + (m.account ? " as " + m.account : "") + ". Your meetings show on the console."
-      : p && !p.error ? "Waiting for you to sign in…" : "Not connected. Meetings open in the Teams app; an app ID approved for your Microsoft 365 adds them to Kastrup's calendar.";
+      : p && !p.error ? "Waiting for you to sign in…" : "Not connected. Meetings open in the Teams app; an app ID approved for your Microsoft 365 adds them to Putte's calendar.";
     $("msCode").hidden = !p;
     if (p) {
       $("msCodeVal").textContent = p.code; $("msUrl").href = p.url; $("msUrl").textContent = p.url.replace(/^https?:\/\//, "");
@@ -1664,10 +1663,10 @@ html.embed .app{padding-top:4px;max-width:none}
     msPoll(); loadProblems();
     if (section === "problems") setTimeout(function(){ $("problemsCard").scrollIntoView({ behavior: "smooth", block: "center" }); }, 250);
   }
-  function restartKastrup(){
+  function restartPutte(){
     var port = SET && SET.values.KASTRUP_PORT ? SET.values.KASTRUP_PORT.value : "";
     api("/api/restart", {}).catch(function(){});
-    toast("Restarting Kastrup…");
+    toast("Restarting Putte…");
     $("restartBtn").className = "ghost";
     if (port && location.port && port !== location.port) setTimeout(function(){ location.port = port; }, 4000);
   }
@@ -1684,7 +1683,7 @@ html.embed .app{padding-top:4px;max-width:none}
       if (!d || !d.ok) { $("saveBtn").disabled = false; return false; }
       if (sent.KASTRUP_PIN !== undefined) { pin = sent.KASTRUP_PIN; try { localStorage.setItem("kastrup-pin", pin); } catch (e) {} }
       fillSettings(d.settings);
-      if (d.restart && d.restart.length) { toast("Saved. Restart Kastrup to use the new " + d.restart.join(" and ").toLowerCase()); $("restartBtn").className = "join small"; }
+      if (d.restart && d.restart.length) { toast("Saved. Restart Putte to use the new " + d.restart.join(" and ").toLowerCase()); $("restartBtn").className = "join small"; }
       else toast(sent.KASTRUP_ICS_URL !== undefined ? "Saved. Reading your calendar…" : "Saved");
       loadMeetings(); calData = {};
       if (sent.KASTRUP_ICS_URL !== undefined) setTimeout(function(){ api("/api/settings", undefined, undefined, true).then(function(x){ if (x && x.values && !Object.keys(dirty).length) fillSettings(x); }).catch(function(){}); }, 2500);
@@ -1705,7 +1704,7 @@ html.embed .app{padding-top:4px;max-width:none}
     });
   });
   $("msSignOut").addEventListener("click", function(){ api("/api/ms365/signout", {}).then(msPoll).catch(function(){}); });
-  $("restartBtn").addEventListener("click", restartKastrup);
+  $("restartBtn").addEventListener("click", restartPutte);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && settingsOpen) closeSettings(); });
   if ("serviceWorker" in navigator && window.isSecureContext) { navigator.serviceWorker.register("/sw.js").catch(function(){}); }
   poll(); loadMeetings(); loadNotes(); tick();
@@ -1776,7 +1775,7 @@ html.embed .app{padding-top:4px;max-width:none}
   $("watchPause").addEventListener("click", function(){ act("/api/watch/pause").then(renderWatch); });
   $("watchStop").addEventListener("click", function(){ act("/api/watch/stop").then(renderWatch); toast("Back to the clock"); });
   /* ---------- background: Unsplash photo for the time of day ---------- */
-  /* Kastrup's own Unsplash picks: shown straight away, and whenever the Lenovo has no photo of its own */
+  /* Putte's own Unsplash picks: shown straight away, and whenever the Lenovo has no photo of its own */
   var PICKS = {
     dawn:  { url: "https://images.unsplash.com/photo-1741776996525-380ddefca96f?w=1920&q=80&fm=jpg&fit=max", photographer: "William A Andersson", photographer_url: "https://unsplash.com/photos/ZDjZ8G5iYRs?utm_source=kastrup&utm_medium=referral", pick: true },
     day:   { url: "https://images.unsplash.com/photo-1676930437582-e9f51443eb75?w=1920&q=80&fm=jpg&fit=max", photographer: "Casper van Battum", photographer_url: "https://unsplash.com/photos/bayK1sF0VMA?utm_source=kastrup&utm_medium=referral", pick: true },
@@ -1811,8 +1810,8 @@ html.embed .app{padding-top:4px;max-width:none}
     if (!b) return;
     var st = $("bgStatus"), n = Object.keys(b.scenes || {}).length, t = $("bgThumbs"), now = bgSceneNow();
     st.className = "status good";
-    st.querySelector("span").textContent = !b.key ? "Kastrup's own Unsplash photos. Add the access key for new ones every couple of days."
-      : b.error && !n ? b.error + " Kastrup's own photos show meanwhile." : n ? "Unsplash photo for each time of day. They change every couple of days." : "Fetching new photos from Unsplash…";
+    st.querySelector("span").textContent = !b.key ? "Putte's own Unsplash photos. Add the access key for new ones every couple of days."
+      : b.error && !n ? b.error + " Putte's own photos show meanwhile." : n ? "Unsplash photo for each time of day. They change every couple of days." : "Fetching new photos from Unsplash…";
     t.innerHTML = "";
     ["dawn", "day", "dusk", "night"].forEach(function(sc){
       var f = document.createElement("figure"), i = document.createElement("i"), c = document.createElement("figcaption"), ph = (b.scenes || {})[sc] || PICKS[sc];
