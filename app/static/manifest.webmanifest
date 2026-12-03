@@ -1,6 +1,6 @@
 {
-  "name": "Kastrup",
-  "short_name": "Kastrup",
+  "name": "Putte",
+  "short_name": "Putte",
   "description": "Putte meeting room console",
   "start_url": "/",
   "scope": "/",
@@ -9,8 +9,8 @@
   "background_color": "#0A1B39",
   "theme_color": "#0A1B39",
   "icons": [
-    { "src": "/static/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/static/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
