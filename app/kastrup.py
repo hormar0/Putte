@@ -1158,6 +1158,36 @@ def _rss_items(text, limit=12):
     return out
 
 
+REUTERS_YT = "https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ"
+_video_cache = {"at": 0.0, "video": None, "error": None}
+
+
+def reuters_video():
+    """Latest Reuters video from the YouTube RSS feed, cached 10 min. The TV embeds it directly (no button)."""
+    if time.time() - _video_cache["at"] < 600 and (_video_cache["video"] or _video_cache["error"]):
+        return _video_cache["video"], _video_cache["error"]
+    _video_cache["at"] = time.time()
+    try:
+        req = urllib.request.Request(REUTERS_YT, headers={"User-Agent": "Putte/" + VERSION, "Accept": "application/rss+xml"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            text = r.read().decode("utf-8", "replace")
+        entry = re.search(r"<entry>([\s\S]*?)</entry>", text)
+        if not entry:
+            raise ValueError("no entries in the feed")
+        vid = re.search(r"<yt:videoId>([^<]+)</yt:videoId>", entry.group(1))
+        ttl = re.search(r"<title>([\s\S]*?)</title>", entry.group(1))
+        if not vid:
+            raise ValueError("no video id in the feed")
+        v = vid.group(1)
+        title = (ttl.group(1) if ttl else "Reuters video").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").strip()
+        _video_cache.update(video={"videoId": v, "title": title,
+                                    "embed": "https://www.youtube.com/embed/%s?autoplay=1&mute=1&loop=1&playlist=%s&rel=0&modestbranding=1" % (v, v)},
+                            error=None)
+    except Exception as e:
+        _video_cache.update(video=None, error={"code": "video_down", "message": str(e)[:140]})
+    return _video_cache["video"], _video_cache["error"]
+
+
 def news_payload():
     if time.time() - _news_cache["at"] < 300 and _news_cache["feeds"]:
         return _news_cache["feeds"]
@@ -2974,6 +3004,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(meetings())
             if path == "/api/news":
                 return self._json({"ok": True, "feeds": news_payload()})
+            if path == "/api/video":
+                v, err = reuters_video()
+                out = {"ok": True, "video": v}
+                if err:
+                    out["error"] = err
+                return self._json(out)
             if path == "/api/calendar":
                 qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 try:
