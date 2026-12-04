@@ -41,7 +41,7 @@ import uuid
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.19"
+VERSION = "1.20"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")

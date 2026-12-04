@@ -100,7 +100,7 @@ dialog h3{margin:0 0 12px;font-size:19px}
 <body>
 <div id="bg"></div><div class="scrim"></div><p class="credit" id="bgCredit" hidden></p>
 <header class="top">
-  <div class="brand"><span class="logo">P</span><span id="roomName">Putte</span><small id="roomDetail"></small></div>
+  <div class="brand"><span class="logo">P</span><span id="roomName">Putte</span><small id="roomDetail"></small><span class="tag" id="verTag" hidden></span></div>
   <div class="clock" id="clock">--:--</div>
   <button class="gear" id="gearBtn" type="button" aria-label="Choose apps">⚙</button>
 </header>
@@ -191,6 +191,7 @@ function tick(){ var d = new Date(); $("clock").textContent = ("0"+d.getHours())
 setInterval(tick, 10000); tick();
 api("/api/state").then(function(d){
   if (d && d.room) { $("roomName").textContent = d.room; if (d.detail) $("roomDetail").textContent = d.detail; }
+  if (d && d.version) { var v = $("verTag"); v.hidden = false; v.textContent = "v" + d.version; }
 }).catch(function(){});
 
 /* ---------- Unsplash background ---------- */

@@ -37,12 +37,15 @@ if not exist "%SRC%\.git" (
 )
 if errorlevel 1 ( echo Could not get the files from GitHub - check the internet connection. & pause & exit /b 1 )
 echo Newest Putte files downloaded to %SRC%
+"%GIT%" -C "%SRC%" rev-parse --short HEAD
 
 :: --- install over C:\kastrup (kastrup.env, sign-in tokens and logs are kept) ---
 set "FRESH=1"
 if exist "%DST%\kastrup.py" set "FRESH=0"
 if not exist "%DST%" mkdir "%DST%"
 xcopy "%SRC%\app\*" "%DST%\" /E /Y /Q >nul
+echo Deployed to %DST% - version:
+findstr /C:"VERSION = " "%DST%\kastrup.py"
 if not exist "%DST%\kastrup.env" copy /Y "%DST%\kastrup.env.example" "%DST%\kastrup.env" >nul
 
 :: --- decode the icon files (they travel as .b64 text inside git) ---
