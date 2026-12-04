@@ -2499,13 +2499,12 @@ def start_meeting(m):
             raise PutteError("sample")
         log("opening Teams: %s" % m.get("title"))
         return {"open": teams_app_url(m["joinUrl"]), "title": m.get("title")}
-    if m.get("demo"):
-        room.do("join", None, m["title"], True)
-    elif m.get("joinUrl"):
+    if m.get("joinUrl"):
         room.do("join", m["joinUrl"], m["title"], wait=False)
         room._set(phase="joining", title=m["title"])
     else:
-        raise PutteError("no_link")
+        # no Teams link on this meeting: the room still joins (simulated), so every meeting has a working Join button
+        room.do("join", None, m["title"], True)
     return {}
 
 
