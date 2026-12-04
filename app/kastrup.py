@@ -41,7 +41,7 @@ import uuid
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.20"
+VERSION = "1.21"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -3493,7 +3493,7 @@ def console_watch():
 
 def serve():
     global SCHEME
-    host = "127.0.0.1" if MODE in ("tablet", "console") else "0.0.0.0"
+    host = "127.0.0.1" if ANDROID else "0.0.0.0"  # Windows (bar PC): always listen on the LAN too, even if KASTRUP_MODE=console is set; the PIN guards the API
     srv = http.server.ThreadingHTTPServer((host, PORT), RelayHandler if MODE == "console" else Handler)
     srv.daemon_threads = True
     pair = None
