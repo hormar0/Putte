@@ -2739,6 +2739,10 @@ def background_watch():
 # ---------------------------------------------------------------- settings (kastrup.env)
 
 ENV_FILE = os.path.join(HERE, "kastrup.env")
+# shown on the console's bottom Apps bar until the user picks their own in Settings
+DEFAULT_APPS = ("Notepad|notepad.exe; Calculator|calc.exe; Snipping Tool|snippingtool.exe; "
+                "File Explorer|explorer.exe; Task Manager|taskmgr.exe; Edge|start msedge; "
+                "Chrome|start chrome; Spotify|start spotify")
 # key, default, applies without a restart
 SETTINGS = [
     ("KASTRUP_ROOM_NAME", "Man Cave", True),
@@ -2750,7 +2754,7 @@ SETTINGS = [
     ("GOOGLE_CLIENT_SECRET", "", True),
     ("PUTTE_STT_LANGUAGE", "", True),
     ("KASTRUP_TEAMS_ACCOUNT", "", True),
-    ("KASTRUP_APPS", "", True),
+    ("KASTRUP_APPS", DEFAULT_APPS, True),
     ("SPOTIPY_CLIENT_ID", "", True),
     ("SPOTIPY_CLIENT_SECRET", "", True),
     ("UNSPLASH_ACCESS_KEY", "", True),
@@ -2806,8 +2810,10 @@ def write_env(path, updates):
 
 
 def app_buttons():
-    """Configurable buttons that open local apps on the bar PC: KASTRUP_APPS = 'Name|command; Name2|command2'."""
-    raw = cfg("KASTRUP_APPS") or ""
+    """Configurable buttons that open local apps on the bar PC: KASTRUP_APPS = 'Name|command; Name2|command2'.
+    Unset -> DEFAULT_APPS; set (even empty) in kastrup.env -> respected, so the user can remove all buttons."""
+    own = read_env(ENV_FILE)
+    raw = own["KASTRUP_APPS"] if "KASTRUP_APPS" in own else (cfg("KASTRUP_APPS") or DEFAULT_APPS)
     apps = []
     for i, part in enumerate(raw.split(";")):
         part = part.strip()
