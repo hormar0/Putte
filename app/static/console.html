@@ -12,25 +12,29 @@
   --text:#F3EEE4; --muted:#A9B6CE; --amber:#E8A33D; --copper:#C97B3D;
 }
 *{box-sizing:border-box}
+#bg{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center;filter:saturate(.85)}
+.scrim{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,27,57,.42),rgba(10,27,57,.8))}
+.credit{position:fixed;right:14px;bottom:8px;z-index:8;margin:0;font-size:11px;color:rgba(243,238,228,.55)}
+.credit a{color:inherit}
 html,body{margin:0;padding:0}
 body{
   background:radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, var(--bg) 62%) fixed;
   color:var(--text);
-  font:400 18px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  font:400 16px/1.4 system-ui,"Segoe UI",Roboto,Arial,sans-serif;
   height:100dvh; display:flex; flex-direction:column; overflow:hidden;
   touch-action:manipulation; -webkit-user-select:none; user-select:none;
 }
 button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
-h2{font:700 15px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
+h2{font:700 13px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
 
 /* ---------- top bar ---------- */
 .top{flex:0 0 auto;display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
-.logo{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(180deg,var(--copper),#A85F2B);color:#fff;font-weight:800;align-self:center}
-#roomName{font:700 22px/1 system-ui,sans-serif;white-space:nowrap}
-#roomDetail{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clock{margin-left:auto;font:600 26px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--amber)}
-.gear{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
+.logo{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(180deg,var(--copper),#A85F2B);color:#fff;font-weight:800;align-self:center}
+#roomName{font:700 20px/1 system-ui,sans-serif;white-space:nowrap}
+#roomDetail{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{margin-left:auto;font:600 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--amber)}
+.gear{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:21px;line-height:1}
 
 /* ---------- generic sections ---------- */
 .glass{background:rgba(19,43,87,.55);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(6px)}
@@ -43,61 +47,62 @@ h2{font:700 15px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppe
 .hscroll::-webkit-scrollbar-thumb{background:rgba(243,238,228,.2);border-radius:99px}
 
 /* ---------- cards ---------- */
-.card{flex:0 0 auto;scroll-snap-align:start;width:330px;min-height:104px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.card{flex:0 0 auto;scroll-snap-align:start;width:300px;min-height:94px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
 a.card{color:inherit;text-decoration:none}
 a.card:active{background:#1A3568}
-.ncard b{font-size:17px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ncard b{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ncard small{color:var(--muted);margin-top:auto}
-.mcard .when{font:600 15px/1 ui-monospace,Menlo,monospace;color:var(--amber)}
-.mcard b{font-size:18px;line-height:1.25}
+.mcard .when{font:600 14px/1 ui-monospace,Menlo,monospace;color:var(--amber)}
+.mcard b{font-size:16px;line-height:1.25}
 .mcard small{color:var(--muted)}
-.join{margin-top:auto;align-self:flex-start;background:linear-gradient(180deg,var(--copper),#A85F2B);border:0;border-radius:12px;color:#fff;font-weight:700;padding:0 24px;min-height:56px;display:inline-flex;align-items:center;gap:8px}
+.join{margin-top:auto;align-self:flex-start;background:linear-gradient(180deg,var(--copper),#A85F2B);border:0;border-radius:12px;color:#fff;font-weight:700;padding:0 20px;min-height:48px;display:inline-flex;align-items:center;gap:8px}
 .join:active{transform:scale(.96)}
 .join:disabled{opacity:.6}
-.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;color:var(--text)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:42px;padding:0 14px;color:var(--text)}
 
 /* ---------- video box ---------- */
 .vsec{flex:1 1 auto;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .vwrap{position:relative;width:100%;max-width:820px;aspect-ratio:16/9;max-height:34vh;margin:0 auto;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 .vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vtitle{margin:0 auto;max-width:820px;width:100%;color:var(--text);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtitle{margin:0 auto;max-width:820px;width:100%;color:var(--text);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vthumbs{padding-bottom:2px}
-.vthumb{flex:0 0 auto;width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:left}
+.vthumb{flex:0 0 auto;width:170px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:left}
 .vthumb.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
 .vthumb img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;background:#000}
 .vthumb span{display:block;font-size:12px;line-height:1.25;margin-top:4px;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* ---------- bottom apps bar ---------- */
 .appsbar{flex:0 0 auto;margin:0 18px 12px;padding:10px 14px}
-.appbtn{flex:0 0 auto;width:168px;min-height:72px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:17px;padding:8px}
+.appbtn{flex:0 0 auto;width:150px;min-height:64px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;padding:8px}
 .appbtn:active{background:#1A3568;transform:scale(.97)}
 
 /* ---------- dialog + toast ---------- */
 dialog{background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:420px;width:calc(100vw - 40px)}
 dialog::backdrop{background:rgba(4,10,24,.6)}
-dialog h3{margin:0 0 12px;font-size:20px}
-.pick{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:17px}
+dialog h3{margin:0 0 12px;font-size:19px}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:16px}
 .pick input{width:22px;height:22px;accent-color:var(--copper)}
 .dlgbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;z-index:9;padding:12px 20px;border-radius:999px;background:rgba(6,14,32,.95);border:1px solid var(--line);font-size:15px;pointer-events:none;transition:opacity .2s,transform .2s;max-width:80vw}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;z-index:9;padding:12px 20px;border-radius:999px;background:rgba(6,14,32,.95);border:1px solid var(--line);font-size:14px;pointer-events:none;transition:opacity .2s,transform .2s;max-width:80vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- touch (coarse pointers: the TV touchscreen) ---------- */
 @media (pointer:coarse){
-  body{font-size:20px}
-  .card{width:390px;min-height:128px;padding:18px}
-  .ncard b{font-size:19px}
-  .mcard b{font-size:20px}
-  .join{min-height:76px;font-size:20px;padding:0 32px;border-radius:14px}
-  .appbtn{width:196px;min-height:96px;font-size:19px}
-  .gear{width:64px;height:64px;font-size:28px}
-  .clock{font-size:30px}
-  .ghost{min-height:56px;font-size:17px}
+  body{font-size:18px}
+  .card{width:340px;min-height:112px;padding:16px}
+  .ncard b{font-size:17px}
+  .mcard b{font-size:18px}
+  .join{min-height:64px;font-size:18px;padding:0 28px;border-radius:14px}
+  .appbtn{width:176px;min-height:84px;font-size:17px}
+  .gear{width:56px;height:56px;font-size:26px}
+  .clock{font-size:26px}
+  .ghost{min-height:52px;font-size:16px}
 }
 @media (max-height:660px){ body{overflow:auto;height:auto;min-height:100dvh} .vwrap{max-height:30vh} }
 </style>
 </head>
 <body>
+<div id="bg"></div><div class="scrim"></div><p class="credit" id="bgCredit" hidden></p>
 <header class="top">
   <div class="brand"><span class="logo">P</span><span id="roomName">Putte</span><small id="roomDetail"></small></div>
   <div class="clock" id="clock">--:--</div>
@@ -178,6 +183,23 @@ api("/api/state").then(function(d){
   if (d && d.room) { $("roomName").textContent = d.room; if (d.detail) $("roomDetail").textContent = d.detail; }
 }).catch(function(){});
 
+/* ---------- Unsplash background ---------- */
+function loadBackground(){
+  return api("/api/background").then(function(d){
+    if (!d || !d.scenes) return;
+    var s = d.scenes[d.scene] || d.scenes[Object.keys(d.scenes)[0]];
+    if (!s || !s.url) return;
+    $("bg").style.backgroundImage = "url('" + s.url + "')";
+    var cr = $("bgCredit");
+    if (s.photographer) {
+      cr.hidden = false; cr.innerHTML = "";
+      cr.appendChild(document.createTextNode("Photo "));
+      var a = document.createElement("a"); a.href = s.photographer_url || s.photo_url || "#";
+      a.target = "_blank"; a.rel = "noopener"; a.textContent = s.photographer; cr.appendChild(a);
+    }
+  }).catch(function(){});
+}
+
 /* ---------- row 1: news (one horizontal row) ---------- */
 var newsTimer;
 function loadNews(){
@@ -214,7 +236,26 @@ function loadMeetings(){
     var el = $("meetList"); el.innerHTML = "";
     var live = 0;
     if (!items.length) {
-      el.innerHTML = '<div class="card mcard"><span class="when">Done</span><b>No more meetings today</b><small>Enjoy the quiet.</small></div>';
+      var c = document.createElement("div"); c.className = "card mcard";
+      var w = document.createElement("span"); w.className = "when"; w.textContent = "Calendar"; c.appendChild(w);
+      var b = document.createElement("b"), sm = document.createElement("small");
+      var src = d && d.source, err = d && d.error;
+      if (err) {
+        b.textContent = "Calendar not available";
+        sm.textContent = (err && (err.message || err.code)) || "error";
+      } else if (src === "signin" || src === "none") {
+        b.textContent = "No meetings loaded";
+        sm.textContent = "Connect Microsoft 365 to show today's meetings";
+        var cb = document.createElement("button"); cb.className = "ghost"; cb.type = "button"; cb.textContent = "Connect Microsoft 365";
+        cb.addEventListener("click", function(){
+          api("/api/ms365/signin", {}).then(function(r){ if (r && r.pending) window.location.href = r.pending; })
+            .catch(function(){ toast("Could not start Microsoft sign-in"); });
+        });
+        c.appendChild(cb);
+      } else {
+        b.textContent = "No more meetings today"; sm.textContent = "Enjoy the quiet.";
+      }
+      c.appendChild(b); c.appendChild(sm); el.appendChild(c);
     }
     items.forEach(function(m){
       var s = new Date(m.start), e = new Date(m.end), nowish = s <= now && e > now; if (nowish) live++;
@@ -233,7 +274,7 @@ function loadMeetings(){
       el.appendChild(c);
     });
     var tag = $("meetTag"); tag.hidden = false;
-    tag.textContent = live ? live + " live now" : (items.length ? items.length + " today" : "");
+    tag.textContent = live ? live + " live now" : (items.length ? items.length + " today" : ((d && d.error) ? "calendar error" : ((d && d.source) || "")));
   }).catch(function(){});
 }
 function join(m, btn){
@@ -331,7 +372,7 @@ $("pickSave").addEventListener("click", function(){
 });
 
 /* ---------- start ---------- */
-loadNews(); loadMeetings(); loadVideo(); loadApps();
+loadNews(); loadMeetings(); loadVideo(); loadApps(); loadBackground();
 document.addEventListener("visibilitychange", function(){
   if (!document.hidden) { loadNews(); loadMeetings(); loadVideo(); }
 });
