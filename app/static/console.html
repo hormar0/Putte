@@ -133,6 +133,12 @@ dialog h3{margin:0 0 12px;font-size:19px}
   <div class="hscroll" id="appsList"></div>
 </footer>
 
+<dialog id="pinDlg">
+  <h3>Putte PIN</h3>
+  <p style="color:var(--muted);font-size:14px;margin:0 0 10px">Enter the PIN from kastrup.env to connect this screen to the bar PC.</p>
+  <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0A1B39;color:var(--text);font-size:18px">
+  <div class="dlgbtns"><button class="join" id="pinOk" type="button" style="min-height:52px">Connect</button></div>
+</dialog>
 <dialog id="appPick">
   <h3>Apps on this page</h3>
   <div id="pickList"></div>
@@ -150,23 +156,33 @@ var $ = function(id){ return document.getElementById(id); };
 var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
 
 function askPin(){
-  var p = window.prompt("Enter the Putte PIN");
-  if (p) { pin = p; try { localStorage.setItem("kastrup-pin", p); } catch (e) {} }
-  return !!p;
+  var dlg = $("pinDlg");
+  if (dlg.open) return;
+  $("pinIn").value = "";
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
 }
+function pinOk(){
+  pin = $("pinIn").value.trim();
+  try { localStorage.setItem("kastrup-pin", pin); } catch (e) {}
+  $("pinDlg").close();
+  loadNews(); loadMeetings(); loadVideo(); loadApps(); loadBackground();
+}
+var SLOW = { "/api/join": 30000, "/api/launch": 30000, "/api/ms365/signin": 25000 };
 function api(path, body){
   if (window.__PUTTE_API__) return Promise.resolve(window.__PUTTE_API__(path, body));
   var opt = { method: body === undefined ? "GET" : "POST", headers: { "X-Putte-Pin": pin } };
   if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  var ctl = window.AbortController ? new AbortController() : null, timer = null;
+  if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function(){ ctl.abort(); }, SLOW[path] || 15000); }
   return fetch(path, opt).then(function(r){
-    return r.json().catch(function(){ return { ok: false }; }).then(function(d){
-      if (r.status === 401 || (d && d.error && d.error.code === "pin")) {
-        if (askPin()) return api(path, body);
-        var e = new Error("pin"); e.pin = true; throw e;
-      }
+    return r.text().then(function(txt){
+      var d;
+      try { d = txt ? JSON.parse(txt) : {}; }
+      catch (e) { d = { ok: false, error: { code: "bad_answer", message: "unreadable answer" } }; }
+      if (r.status === 401 && d.error && d.error.code === "pin") { askPin(); var pe = new Error("pin"); pe.pin = true; throw pe; }
       return d;
     });
-  });
+  }).finally(function(){ if (timer) clearTimeout(timer); });
 }
 
 var toastT;
@@ -221,7 +237,9 @@ function loadNews(){
       });
     }
     var tag = $("newsTag"); tag.hidden = false; tag.textContent = all.length + " headlines";
-  }).catch(function(){});
+  }).catch(function(e){
+    $("newsList").innerHTML = '<div class="card ncard"><b>News unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
 }
 
 /* ---------- row 2: meetings, one Join button each ---------- */
@@ -239,21 +257,24 @@ function loadMeetings(){
       var c = document.createElement("div"); c.className = "card mcard";
       var w = document.createElement("span"); w.className = "when"; w.textContent = "Calendar"; c.appendChild(w);
       var b = document.createElement("b"), sm = document.createElement("small");
-      var src = d && d.source, err = d && d.error;
+      var src = d && d.source, err = d && (d.error || (d.ok === false ? { code: "failed", message: "request failed" } : null));
+      var needConnect = !!err || src === "signin" || src === "none";
       if (err) {
         b.textContent = "Calendar not available";
         sm.textContent = (err && (err.message || err.code)) || "error";
       } else if (src === "signin" || src === "none") {
         b.textContent = "No meetings loaded";
         sm.textContent = "Connect Microsoft 365 to show today's meetings";
+      } else {
+        b.textContent = "No more meetings today"; sm.textContent = "Enjoy the quiet.";
+      }
+      if (needConnect) {
         var cb = document.createElement("button"); cb.className = "ghost"; cb.type = "button"; cb.textContent = "Connect Microsoft 365";
         cb.addEventListener("click", function(){
           api("/api/ms365/signin", {}).then(function(r){ if (r && r.pending) window.location.href = r.pending; })
             .catch(function(){ toast("Could not start Microsoft sign-in"); });
         });
         c.appendChild(cb);
-      } else {
-        b.textContent = "No more meetings today"; sm.textContent = "Enjoy the quiet.";
       }
       c.appendChild(b); c.appendChild(sm); el.appendChild(c);
     }
@@ -275,7 +296,9 @@ function loadMeetings(){
     });
     var tag = $("meetTag"); tag.hidden = false;
     tag.textContent = live ? live + " live now" : (items.length ? items.length + " today" : ((d && d.error) ? "calendar error" : ((d && d.source) || "")));
-  }).catch(function(){});
+  }).catch(function(e){
+    $("meetList").innerHTML = '<div class="card mcard"><span class="when">Calendar</span><b>Calendar unavailable</b><small>' + (e && e.pin ? "PIN required - enter it in the PIN dialog" : "could not reach the bar PC") + '</small></div>';
+  });
 }
 function join(m, btn){
   if (btn) { btn.disabled = true; setTimeout(function(){ btn.disabled = false; }, 3000); }
@@ -309,7 +332,7 @@ function loadVideo(){
       thumbs.appendChild(b);
     });
     playVid(vids[0], thumbs.children[0]);
-  }).catch(function(){});
+  }).catch(function(e){ $("vidTitle").textContent = "Videos unavailable - " + (e && e.pin ? "PIN required" : "could not reach the bar PC"); });
 }
 function playVid(v, btn){
   $("vidFrame").src = v.embed;
@@ -347,7 +370,9 @@ function loadApps(){
   return api("/api/apps").then(function(d){
     ALL_APPS = (d && d.apps) || [];
     renderApps();
-  }).catch(function(){});
+  }).catch(function(e){
+    $("appsList").innerHTML = '<div class="card" style="width:auto"><b>Apps unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
 }
 function openPick(){
   var dlg = $("appPick"), list = $("pickList"); list.innerHTML = "";
@@ -361,6 +386,8 @@ function openPick(){
   if (!ALL_APPS.length) list.innerHTML = '<div class="pick">No apps configured (KASTRUP_APPS).</div>';
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
 }
+$("pinOk").addEventListener("click", pinOk);
+$("pinIn").addEventListener("keydown", function(e){ if (e.key === "Enter") pinOk(); });
 $("gearBtn").addEventListener("click", openPick);
 $("appsEdit").addEventListener("click", openPick);
 $("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
