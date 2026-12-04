@@ -64,6 +64,15 @@ h2{margin:0 0 12px;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacin
 .idle{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;min-height:0}
 #newsCol{order:-1}
 .appsbar{grid-column:1/-1}
+.videoc{padding:16px 18px}
+.vhead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.vhead .rlogo{width:26px;height:26px;border-radius:8px;background:var(--copper);display:flex;align-items:center;justify-content:center;color:#1B1206;flex:none}
+.vhead .rlogo svg{width:14px;height:14px}
+.vhead b{font:700 13px/1 var(--head);letter-spacing:.08em;color:var(--copper2)}
+.vhead small{color:var(--muted);font-size:12px;margin-left:auto}
+.vwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vtitle{margin:8px 2px 0;font:500 13.5px/1.35 var(--body);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #newsBox{flex:1;min-height:54vh;display:flex;flex-direction:column}
 #newsCol .news{flex:1;min-height:0;max-height:82vh;overflow-y:auto;padding-right:4px}
 .apppick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}
@@ -505,6 +514,13 @@ html.embed .app{padding-top:4px;max-width:none}
         <button class="ghost" id="nextNotes" type="button" hidden style="position:absolute;right:32px;bottom:34px">Speaker notes</button>
         <button class="join" id="joinNext" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>Join</button>
       </section>
+      <section class="glass videoc" id="videoBox" hidden>
+        <div class="vhead"><i class="rlogo"><svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z" fill="currentColor"/></svg></i><b>REUTERS BUSINESS</b><small>latest video</small></div>
+        <div class="vwrap"><iframe id="vidFrame" title="Reuters Business latest video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen scrolling="no"></iframe></div>
+        <p class="vtitle" id="vidTitle"></p>
+      </section>
+    </div>
+    <aside class="col" id="newsCol">
       <section class="glass later" id="newsBox">
         <div class="row"><h2>News</h2><span class="tag" id="newsTagMini" hidden></span></div>
         <ul class="news" id="newsMini"></ul>
@@ -1226,6 +1242,18 @@ html.embed .app{padding-top:4px;max-width:none}
       });
     }).catch(function(){});
   }
+  var vidTimer, lastVid = "";
+  function loadVideo(){
+    clearTimeout(vidTimer); vidTimer = setTimeout(loadVideo, 300000);
+    return api("/api/video", undefined, undefined, true).then(function(d){
+      var box = $("videoBox"); if (!box) return;
+      if (d && d.video && d.video.videoId) {
+        box.hidden = false;
+        if (d.video.videoId !== lastVid) { lastVid = d.video.videoId; var fr = $("vidFrame"); if (fr) fr.src = d.video.embed; }
+        var tt = $("vidTitle"); if (tt) tt.textContent = d.video.title || "Reuters Business video";
+      } else box.hidden = true;
+    }).catch(function(){});
+  }
   function loadNews(){
     clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 300000);
     return api("/api/news", undefined, undefined, true).then(function(d){ if (d && d.feeds) renderNews(d.feeds); }).catch(function(){});
@@ -1774,7 +1802,7 @@ html.embed .app{padding-top:4px;max-width:none}
   $("restartBtn").addEventListener("click", restartPutte);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && settingsOpen) closeSettings(); });
   if ("serviceWorker" in navigator && window.isSecureContext) { navigator.serviceWorker.register("/sw.js").catch(function(){}); }
-  poll(); loadMeetings(); loadNotes(); loadNews(); loadApps(); tick();
+  poll(); loadMeetings(); loadNotes(); loadNews(); loadApps(); loadVideo(); tick();
   if (location.pathname === "/settings" || location.hash === "#settings") setTimeout(function(){ openSettings(); }, 300);
 
 
