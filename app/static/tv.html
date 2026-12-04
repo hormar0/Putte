@@ -101,8 +101,8 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
     </div>
     <div class="side">
       <div class="card videoc" id="tvVideo" hidden>
-        <div class="vhead"><i class="rlogo"><svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z" fill="#fff"/></svg></i><b>REUTERS</b><small>latest video</small></div>
-        <div class="vwrap"><iframe id="tvFrame" title="Reuters latest video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen scrolling="no"></iframe></div>
+        <div class="vhead"><i class="rlogo"><svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z" fill="#fff"/></svg></i><b>REUTERS BUSINESS</b><small>latest video</small></div>
+        <div class="vwrap"><iframe id="tvFrame" title="Reuters Business latest video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen scrolling="no"></iframe></div>
         <div class="vtitle" id="tvVTitle"></div>
       </div>
       <div class="agenda" id="agendaBox" hidden><h2>TODAY</h2><div id="agenda"></div></div>
@@ -220,7 +220,7 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
       if (d && d.video && d.video.videoId) {
         card.hidden = false;
         if (d.video.videoId !== lastVid) { lastVid = d.video.videoId; fr.src = d.video.embed; }
-        tt.textContent = d.video.title || "Reuters video";
+        tt.textContent = d.video.title || "Reuters Business video";
       } else card.hidden = true;
     }).catch(function(){});
   }
