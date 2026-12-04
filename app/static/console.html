@@ -500,7 +500,7 @@ html.embed .app{padding-top:4px;max-width:none}
     </div>
     <aside class="col" id="newsCol">
       <section class="glass later" id="newsBox">
-        <div class="row"><h2>News</h2><button class="ghost small" id="newsMore" type="button">All news</button></div>
+        <div class="row"><h2>News</h2><span class="tag" id="newsTagMini" hidden></span></div>
         <ul class="news" id="newsMini"></ul>
       </section>
       <div class="glass ringcard">
@@ -1298,9 +1298,10 @@ html.embed .app{padding-top:4px;max-width:none}
     }
     var tag = $("newsTag");
     if (upd) { tag.hidden = false; tag.textContent = "As of " + hm(new Date(upd * 1000)); } else tag.hidden = true;
+    var mt = $("newsTagMini");
+    if (mt) { if (upd) { mt.hidden = false; mt.textContent = "As of " + hm(new Date(upd * 1000)); } else mt.hidden = true; }
   }
   $("newsRefresh").addEventListener("click", function(){ loadNews(); });
-  $("newsMore").addEventListener("click", function(){ setView("news"); });
   $("appsEdit").addEventListener("click", function(){ openSettings(); setTimeout(function(){ var f = $("appsFld"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350); });
 
   function calKey(){ return view === "week" ? ymd(weekStart) + "/7" : ymd(dayDate) + "/1"; }
