@@ -5,1921 +5,336 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A1B39">
 <title>Putte</title>
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg">
 <style>
 :root{
-  --navy:#0A1B39; --navy2:#10264D; --glass:rgba(12,24,48,.56); --line:rgba(255,255,255,.14);
-  --copper:#C88A3E; --copper2:#E3B27A; --gold:#BFB182; --amber:#E9A94D; --dayglo:#F26A21;
-  --crit:#E8724A; --good:#5FBF8A; --text:#F3EEE4; --muted:rgba(243,238,228,.64);
-  --head:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-  --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
-  color-scheme:dark;
+  --bg:#0A1B39; --bg2:#10254E; --card:#132B57; --line:rgba(243,238,228,.16);
+  --text:#F3EEE4; --muted:#A9B6CE; --amber:#E8A33D; --copper:#C97B3D;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#0A1B39;--glass:rgba(12,24,48,.56);--text:#F3EEE4}}
-:root[data-theme="dark"]{--navy:#0A1B39;--glass:rgba(12,24,48,.56);--text:#F3EEE4}
-*,*::before,*::after{box-sizing:inherit}
-html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;height:100%;background:var(--navy);color:var(--text);font:400 15px/1.45 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:2px solid var(--copper2);outline-offset:3px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, var(--bg) 62%) fixed;
+  color:var(--text);
+  font:400 18px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  height:100dvh; display:flex; flex-direction:column; overflow:hidden;
+  touch-action:manipulation; -webkit-user-select:none; user-select:none;
+}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+h2{font:700 15px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
 
-/* landscape behind the glass */
-.scene{position:fixed;inset:0;z-index:-1;background:
-  radial-gradient(90% 60% at 78% 18%,rgba(233,169,77,.20),transparent 60%),
-  linear-gradient(180deg,#0B1D3E 0%,#15305A 52%,#2A3E62 70%,#0A1B39 100%)}
-.scene svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%}
+/* ---------- top bar ---------- */
+.top{flex:0 0 auto;display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.logo{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(180deg,var(--copper),#A85F2B);color:#fff;font-weight:800;align-self:center}
+#roomName{font:700 22px/1 system-ui,sans-serif;white-space:nowrap}
+#roomDetail{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{margin-left:auto;font:600 26px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--amber)}
+.gear{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
 
-.app{display:flex;flex-direction:column;min-height:100%;padding:18px 22px 10px;gap:16px;max-width:1440px;margin:0 auto}
+/* ---------- generic sections ---------- */
+.glass{background:rgba(19,43,87,.55);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(6px)}
+.page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 18px}
+.rowsec{flex:0 0 auto;padding:12px 14px}
+.rowhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.tag{font:600 12px/1 system-ui,sans-serif;color:var(--amber);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.hscroll{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 8px;scroll-snap-type:x proximity}
+.hscroll::-webkit-scrollbar{height:8px}
+.hscroll::-webkit-scrollbar-thumb{background:rgba(243,238,228,.2);border-radius:99px}
 
-/* top bar */
-.top{display:flex;align-items:center;gap:18px}
-.brand{display:flex;align-items:center;gap:12px}
-.tile{width:42px;height:42px;border-radius:12px;background:var(--navy2);border:1px solid var(--line);display:grid;place-items:center}
-.tile img{width:30px;height:30px;border-radius:9px;display:block}
-.brand b{display:block;font:700 18px/1 var(--head);letter-spacing:.14em}
-.brand b span{color:var(--copper)}
-.brand small{display:block;margin-top:5px;font:600 10.5px/1 var(--head);letter-spacing:.28em;color:var(--gold)}
-.roomname{margin-left:8px;padding-left:18px;border-left:1px solid var(--line);font:600 15px/1.2 var(--head)}
-.roomname span{display:block;font:400 12.5px/1.3 var(--body);color:var(--muted)}
-.spacer{flex:1}
-.pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:13px;color:var(--muted)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good)}
-.dot.off{background:#7b8698;box-shadow:none}
-.clock{font:500 30px/1 var(--mono);letter-spacing:.02em}
+/* ---------- cards ---------- */
+.card{flex:0 0 auto;scroll-snap-align:start;width:330px;min-height:104px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+a.card{color:inherit;text-decoration:none}
+a.card:active{background:#1A3568}
+.ncard b{font-size:17px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ncard small{color:var(--muted);margin-top:auto}
+.mcard .when{font:600 15px/1 ui-monospace,Menlo,monospace;color:var(--amber)}
+.mcard b{font-size:18px;line-height:1.25}
+.mcard small{color:var(--muted)}
+.join{margin-top:auto;align-self:flex-start;background:linear-gradient(180deg,var(--copper),#A85F2B);border:0;border-radius:12px;color:#fff;font-weight:700;padding:0 24px;min-height:56px;display:inline-flex;align-items:center;gap:8px}
+.join:active{transform:scale(.96)}
+.join:disabled{opacity:.6}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;color:var(--text)}
 
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 18px 50px rgba(3,8,20,.45)}
-h2{margin:0 0 12px;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em}
-
-/* idle view */
-.idle{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;min-height:0}
-#newsCol{order:-1}
-.appsbar{grid-column:1/-1}
-.videoc{padding:16px 18px}
-.vhead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
-.vhead .rlogo{width:26px;height:26px;border-radius:8px;background:var(--copper);display:flex;align-items:center;justify-content:center;color:#1B1206;flex:none}
-.vhead .rlogo svg{width:14px;height:14px}
-.vhead b{font:700 13px/1 var(--head);letter-spacing:.08em;color:var(--copper2)}
-.vhead small{color:var(--muted);font-size:12px;margin-left:auto}
-.vwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+/* ---------- video box ---------- */
+.vsec{flex:1 1 auto;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.vwrap{position:relative;width:100%;max-width:820px;aspect-ratio:16/9;max-height:34vh;margin:0 auto;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
 .vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vtitle{margin:8px 2px 0;font:500 13.5px/1.35 var(--body);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#newsBox{flex:1;min-height:54vh;display:flex;flex-direction:column}
-#newsCol .news{flex:1;min-height:0;max-height:82vh;overflow-y:auto;padding-right:4px}
-.apppick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}
-.appopt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:10px}
-.appopt input{accent-color:var(--copper);width:16px;height:16px}
-.appcustom{display:flex;gap:8px;align-items:center;margin-top:8px}
-.appcustom input{flex:1;min-width:0}
-.col{display:flex;flex-direction:column;gap:16px;min-height:0}
-.next{flex:1;padding:30px 32px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;min-height:260px}
-.next .when{margin:0 0 10px;font:600 13px/1 var(--head);color:var(--amber)}
-.next h1{margin:0;font:700 clamp(30px,4.2vw,50px)/1.05 var(--head);letter-spacing:-.01em;max-width:18ch}
-.next .meta{margin:12px 0 26px;color:var(--muted);font-size:16px}
-.join{align-self:flex-start;display:flex;align-items:center;gap:12px;padding:18px 34px;border:0;border-radius:999px;background:linear-gradient(180deg,var(--copper2),var(--copper));color:#1B1206;font:700 19px/1 var(--head);box-shadow:0 10px 26px rgba(200,138,62,.38)}
-.join svg{width:22px;height:22px}
-.join:active{transform:translateY(1px)}
-.empty{color:var(--muted)}
+.vtitle{margin:0 auto;max-width:820px;width:100%;color:var(--text);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vthumbs{padding-bottom:2px}
+.vthumb{flex:0 0 auto;width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:left}
+.vthumb.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.vthumb img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;background:#000}
+.vthumb span{display:block;font-size:12px;line-height:1.25;margin-top:4px;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
-.later{padding:20px 22px}
-.later .row{display:flex;align-items:center;justify-content:space-between}
-.tag{font:500 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
-.agenda{list-style:none;margin:0;padding:0}
-.agenda li{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
-.agenda li:first-child{border-top:0}
-.agenda li.empty{display:block;color:var(--muted)}
-.agenda time{font:500 14px/1 var(--mono);color:var(--copper2)}
-.agenda b{font:600 15px/1.3 var(--body)}
-.agenda small{display:block;color:var(--muted);font-size:13px}
-.ghost{padding:10px 18px;border-radius:999px;background:transparent;border:1px solid rgba(227,178,122,.5);color:var(--copper2);font:600 14px/1 var(--head)}
-.quick{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.quick .ghost{flex:1;min-width:140px;padding:14px 18px}
+/* ---------- bottom apps bar ---------- */
+.appsbar{flex:0 0 auto;margin:0 18px 12px;padding:10px 14px}
+.appbtn{flex:0 0 auto;width:168px;min-height:72px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:17px;padding:8px}
+.appbtn:active{background:#1A3568;transform:scale(.97)}
 
-/* ring */
-.ring{position:relative;display:grid;place-items:center;align-content:center;gap:2px;border-radius:50%;border:4px solid var(--copper);background:radial-gradient(circle at 50% 42%,rgba(233,169,77,.20),rgba(10,27,57,.6) 70%);font:600 20px/1 var(--mono);color:var(--copper2);box-shadow:0 0 22px rgba(233,169,77,.30),inset 0 0 18px rgba(233,169,77,.16);touch-action:none;user-select:none;-webkit-user-select:none;transition:border-color .18s,box-shadow .18s,color .18s}
-.ring span+span{font-size:.72em;letter-spacing:.06em}
-.ring::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:1px solid rgba(233,169,77,.35);animation:breathe 4.8s ease-in-out infinite}
-.ring.live{border-color:var(--dayglo);color:#FFD9C2;box-shadow:0 0 34px rgba(242,106,33,.65),inset 0 0 24px rgba(242,106,33,.35)}
-.ring.live::after{border-color:rgba(242,106,33,.55);animation-duration:1.6s}
-.ring.muted{border-color:#6f7a8c;color:#aab3c2;box-shadow:none;background:rgba(10,27,57,.6)}
-.ring.muted::after{animation:none;opacity:0}
-@keyframes breathe{0%,100%{transform:scale(.97);opacity:.35}50%{transform:scale(1.05);opacity:.85}}
+/* ---------- dialog + toast ---------- */
+dialog{background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:420px;width:calc(100vw - 40px)}
+dialog::backdrop{background:rgba(4,10,24,.6)}
+dialog h3{margin:0 0 12px;font-size:20px}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:17px}
+.pick input{width:22px;height:22px;accent-color:var(--copper)}
+.dlgbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;z-index:9;padding:12px 20px;border-radius:999px;background:rgba(6,14,32,.95);border:1px solid var(--line);font-size:15px;pointer-events:none;transition:opacity .2s,transform .2s;max-width:80vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 
-.ringcard{padding:26px 22px 22px;display:flex;flex-direction:column;align-items:center;text-align:center}
-.ringcard .ring{width:150px;height:150px}
-.motto{margin:18px 0 4px;font:500 italic 22px/1.1 var(--serif);color:var(--gold)}
-.hint{margin:0;color:var(--muted);font-size:13.5px;max-width:26ch}
-.presence{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:13px;color:var(--amber)}
-.presence i{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
-.presence.listen{color:var(--dayglo)} .presence.listen i{background:var(--dayglo);box-shadow:0 0 8px var(--dayglo)}
-
-.roomctl{padding:20px 22px;display:flex;flex-direction:column;gap:16px}
-.ctlrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.ctlrow label,.ctlrow>span{font-size:14px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--copper) var(--v,60%),rgba(255,255,255,.16) var(--v,60%));outline-offset:6px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--copper2);border:3px solid var(--navy)}
-input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--copper2);border:3px solid var(--navy)}
-.vol{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
-.vol output{font:500 13px/1 var(--mono);color:var(--muted);min-width:3ch;text-align:right}
-.switch{width:52px;height:30px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.12);position:relative;padding:0}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#dfe3ea;transition:transform .18s}
-.switch[aria-checked=true]{background:var(--copper)}
-.switch[aria-checked=true]::after{transform:translateX(22px)}
-.seg{display:flex;padding:3px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
-.seg button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font:600 13px/1 var(--head);color:var(--muted)}
-.seg button[aria-pressed=true]{background:rgba(227,178,122,.18);color:var(--copper2);box-shadow:inset 0 0 0 1px rgba(227,178,122,.45)}
-
-/* meeting view */
-.meeting{flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:16px;min-height:0}
-.meetbar{padding:18px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.meetbar h1{margin:0;font:700 24px/1.2 var(--head);flex:1;min-width:12ch}
-.elapsed{font:500 22px/1 var(--mono);color:var(--copper2)}
-.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-.stage .ring{width:clamp(170px,24vmin,230px);height:clamp(170px,24vmin,230px);font-size:26px}
-.micstate{margin:26px 0 6px;font:700 24px/1.2 var(--head)}
-.micsub{margin:0;color:var(--muted)}
-.controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:14px}
-.ctl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:94px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);font:600 13.5px/1.2 var(--head)}
-.ctl svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ctl[aria-pressed=true]{background:rgba(227,178,122,.16);border-color:rgba(227,178,122,.55);color:var(--copper2)}
-.ctl.off{color:#aab3c2}
-.ctl.leave{background:rgba(232,114,74,.16);border-color:rgba(232,114,74,.6);color:#FFB39A}
-
-/* Putte reply + toast */
-.reply{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:5;max-width:min(560px,calc(100% - 32px));padding:14px 20px;border-radius:16px;background:rgba(12,24,48,.88);border:1px solid rgba(233,169,77,.45);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 18px 40px rgba(3,8,20,.5);font-size:15px}
-.reply b{display:block;font:600 12px/1 var(--head);color:var(--amber);margin-bottom:6px}
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;z-index:6;padding:12px 18px;border-radius:999px;background:rgba(12,24,48,.92);border:1px solid var(--line);font-size:14px;transition:opacity .2s,transform .2s;pointer-events:none}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-
-/* join with ID */
-dialog{border:1px solid var(--line);border-radius:22px;background:rgba(12,24,48,.96);color:var(--text);padding:24px;width:min(420px,calc(100% - 24px))}
-dialog::backdrop{background:rgba(3,8,20,.6);backdrop-filter:blur(4px)}
-dialog h2{font-size:18px;color:var(--text)}
-.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.field{padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font-size:12px;color:var(--muted)}
-.field b{display:block;margin-top:6px;min-height:22px;font:500 18px/1.2 var(--mono);color:var(--text);word-break:break-all}
-.field[aria-pressed=true]{border-color:var(--copper2)}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pad button{height:58px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);font:500 22px/1 var(--mono)}
-.dlgact{display:flex;gap:10px;margin-top:14px}
-.dlgact .join{flex:1;justify-content:center;padding:16px}
-.dlgact .ghost{padding:16px 20px}
-
-footer{text-align:center;padding:4px 0 2px;font:500 italic 16px/1 var(--serif);color:var(--gold);opacity:.8}
-
-[hidden]{display:none!important}
-
-@media (max-width:1080px){.idle{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:860px){
-  .app{padding:14px 14px 8px}
-  .idle{grid-template-columns:1fr}
-  .roomname{display:none}
-  .clock{font-size:24px}
-  .next{min-height:230px;padding:24px}
-  .agenda li{grid-template-columns:74px 1fr auto}
-}
-@media (max-width:520px){.pill{display:none}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* touch screens: every tab and button is a big, instant tap target */
+/* ---------- touch (coarse pointers: the TV touchscreen) ---------- */
 @media (pointer:coarse){
-  button,.appopt,.switch{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  .viewseg button{min-height:48px;padding:13px 22px;font-size:16px}
-  .seg button{min-height:48px}
-  .ghost{min-height:48px;padding:13px 22px;font-size:16px}
-  .join{min-height:58px}
-  .join.small{min-height:48px}
-  .gear{width:52px;height:52px}
-  .navbtn{width:52px;height:52px}
-  .switch{width:60px;height:34px}
-  .appopt{min-height:48px}
-  .agenda li{padding:16px 0}
-  ul.news a{padding:15px 2px}
-  .ctl{min-height:64px}
+  body{font-size:20px}
+  .card{width:390px;min-height:128px;padding:18px}
+  .ncard b{font-size:19px}
+  .mcard b{font-size:20px}
+  .join{min-height:76px;font-size:20px;padding:0 32px;border-radius:14px}
+  .appbtn{width:196px;min-height:96px;font-size:19px}
+  .gear{width:64px;height:64px;font-size:28px}
+  .clock{font-size:30px}
+  .ghost{min-height:56px;font-size:17px}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
-.phase{margin:6px 0 0;color:var(--amber);font:600 13px/1.2 var(--head)}
-.offline{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(6,14,30,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-align:center;padding:24px}
-.offline div{max-width:34ch}
-.offline b{display:block;font:700 22px/1.2 var(--head);margin-bottom:8px}
-.offline p{margin:0;color:var(--muted)}
-.sharebox{padding:18px 22px;margin:14px 14px 0;border-radius:16px;border:1px solid rgba(227,178,122,.45);background:rgba(227,178,122,.08)}
-.sharebox b{display:block;font:600 15px/1.3 var(--head);margin-bottom:6px;color:var(--copper2)}
-.sharebox ol{margin:0;padding-left:20px;color:var(--text)}
-.sharebox li{margin:4px 0}
-.pinbox input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:500 22px/1 var(--mono);letter-spacing:.3em;text-align:center}
-
-/* settings */
-.gear{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.gear svg{width:22px;height:22px;stroke:var(--copper2);fill:none;stroke-width:1.7}
-.settings{flex:1;display:flex;flex-direction:column;gap:16px;min-height:0}
-.setbar{padding:16px 22px;display:flex;align-items:center;gap:16px}
-.setbar h1{margin:0;font:700 24px/1.2 var(--head);flex:1}
-.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
-.setcard{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
-.setcard h2{margin:0}
-.fld{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--muted)}
-.fld>span{color:var(--text);font-weight:500}
-.fld input,.fld select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:400 15px/1.3 var(--body)}
-.fld input.mono{font-family:var(--mono);font-size:14px}
-.fld select option{background:#0F2247}
-.fld input:focus,.fld select:focus{outline:none;border-color:var(--copper2);box-shadow:0 0 0 3px rgba(227,178,122,.18)}
-.fld small{font-size:12.5px;color:var(--muted)}
-.fld.row{flex-direction:row;align-items:center;justify-content:space-between;gap:14px}
-.inrow{display:flex;gap:8px}
-.inrow input{flex:1}
-.inrow .ghost{padding:10px 14px}
-.status{margin:0;display:flex;align-items:center;gap:9px;font-size:14.5px}
-.status i{width:8px;height:8px;border-radius:50%;background:#7b8698;flex:none}
-.status.good i{background:var(--good);box-shadow:0 0 8px var(--good)}
-.status.wait i{background:var(--amber);box-shadow:0 0 8px var(--amber)}
-.devcode{padding:16px;border-radius:14px;border:1px solid rgba(227,178,122,.45);background:rgba(227,178,122,.08);text-align:center}
-.devcode b{display:block;margin:8px 0;font:600 30px/1 var(--mono);letter-spacing:.14em;color:var(--copper2)}
-.devcode a{color:var(--copper2)}
-.btnrow{display:flex;gap:10px;flex-wrap:wrap}
-.join.small{padding:12px 22px;font-size:15px}
-.about{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}
-.about dt{color:var(--muted)}
-.about dd{margin:0;font-family:var(--mono);font-size:12.5px;word-break:break-all}
-.savebar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px 12px 22px;border-radius:999px;background:rgba(12,24,48,.9);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-.savebar span{color:var(--muted);font-size:13.5px}
-.join:disabled{opacity:.45;box-shadow:none;cursor:default}
-
-/* problems: banner, list, offline */
-.alert{display:flex;align-items:flex-start;gap:14px;padding:14px 16px 14px 18px;border-left:4px solid var(--amber)}
-.alert.crit{border-left-color:var(--crit)}
-.alert .adot{width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);flex:none}
-.alert.crit .adot{background:var(--crit);box-shadow:0 0 10px var(--crit)}
-.alert .atext{flex:1;min-width:0}
-.alert .atext b{display:block;font:600 15.5px/1.35 var(--head)}
-.alert .atext span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
-.alert .atext small{display:block;margin-top:4px;font:500 11.5px/1 var(--mono);color:rgba(243,238,228,.45)}
-.alert .ghost{white-space:nowrap}
-.alert .ax{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:15px;flex:none}
-.problems{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-height:320px;overflow:auto}
-.problems li{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
-.problems li b{display:block;font:600 14px/1.35 var(--body)}
-.problems li span{display:block;color:var(--muted);font-size:13px}
-.problems li small{display:block;margin-top:4px;font:500 11.5px/1.3 var(--mono);color:rgba(243,238,228,.5)}
-.problems .none{background:none;border:0;padding:0;color:var(--muted);font-size:14px}
-.offline .ghost{margin-top:16px}
-.offline small{display:block;margin-top:10px;color:rgba(243,238,228,.5);font:500 12px/1 var(--mono)}
-@media (max-width:560px){.alert{flex-wrap:wrap}.alert .ghost{order:3;margin-left:24px}}
-
-/* news view */
-.newsview{flex:1;display:flex;min-height:0}
-.newscols{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0;overflow-y:auto}
-.newscol{padding:14px 16px}
-.newscol h3{margin:0 0 6px;font:700 15px/1.2 var(--head);color:var(--copper2)}
-ul.news{list-style:none;margin:0;padding:0}
-ul.news li{border-top:1px solid var(--line)}
-ul.news a{display:block;padding:12px 2px;color:var(--text);text-decoration:none}
-ul.news a:hover b{color:var(--copper2)}
-ul.news b{display:block;font:600 15px/1.4 var(--body)}
-ul.news small{font:500 11.5px/1.4 var(--mono);color:var(--muted)}
-@media (max-width:860px){.newscols{grid-template-columns:1fr}}
-
-/* views: Now / Day / Week */
-.viewseg{margin-left:6px}
-.viewseg button{padding:10px 18px;font-size:13.5px}
-.calpane{padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}
-.calhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.caltitle{margin:0 6px 0 2px;font:700 20px/1.2 var(--head);color:var(--text);flex:1;min-width:12ch}
-.caltitle small{display:block;margin-top:3px;font:500 13px/1.2 var(--body);color:var(--muted)}
-.navbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--copper2);font:600 20px/1 var(--head);display:grid;place-items:center}
-.ghost.small{padding:9px 14px;font-size:13px}
-.allday{display:flex;flex-wrap:wrap;gap:6px}
-.chip{padding:6px 12px;border-radius:999px;background:rgba(191,177,130,.14);border:1px solid rgba(191,177,130,.4);color:var(--gold);font:600 12.5px/1.2 var(--head)}
-.timeline{position:relative;height:calc(100vh - 226px);height:calc(100dvh - 226px);min-height:300px;overflow-y:auto;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
-.tl-inner{position:relative;margin-left:58px;margin-right:10px}
-.tl-hour{position:absolute;left:-58px;right:0;border-top:1px solid rgba(255,255,255,.07)}
-.tl-hour span{position:absolute;left:10px;top:-8px;font:500 12px/1 var(--mono);color:rgba(243,238,228,.5);background:transparent}
-.tl-ev{position:absolute;padding:6px 10px;border-radius:10px;overflow:hidden;text-align:left;border:1px solid rgba(227,178,122,.45);background:linear-gradient(180deg,rgba(200,138,62,.30),rgba(200,138,62,.16));color:var(--text);cursor:pointer}
-.tl-ev b{display:block;font:600 13.5px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-ev time{display:block;font:500 11.5px/1.3 var(--mono);color:var(--copper2)}
-.tl-ev small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-ev.past{opacity:.5}
-.tl-ev.short{display:flex;align-items:center;gap:8px;padding:0 10px}
-.tl-ev.short time{flex:none}
-.tl-ev.short b{min-width:0}
-.tl-ev.live{border-color:var(--copper2);box-shadow:0 0 0 1px var(--copper2),0 6px 18px rgba(200,138,62,.3)}
-.tl-now{position:absolute;left:-6px;right:0;height:0;border-top:2px solid var(--amber);z-index:2;pointer-events:none}
-.tl-now::before{content:"";position:absolute;left:-4px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
-.tl-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px;pointer-events:none}
-.weekview{flex:1;display:flex;min-height:0}
-.weekgrid{display:grid;grid-template-columns:repeat(7,minmax(140px,1fr));gap:10px;overflow-x:auto;padding-bottom:4px;flex:1;align-items:stretch}
-.wday{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);min-height:260px}
-.wday.today{border-color:rgba(227,178,122,.6);background:rgba(227,178,122,.06)}
-.wday.weekend{background:rgba(255,255,255,.015)}
-.wday header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:2px 2px 6px;border-bottom:1px solid var(--line)}
-.wday header b{font:600 13px/1 var(--head);color:var(--gold)}
-.wday header span{font:600 20px/1 var(--head)}
-.wday.today header b,.wday.today header span{color:var(--copper2)}
-.wev{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(227,178,122,.35);background:rgba(200,138,62,.14);color:var(--text);cursor:pointer}
-.wev time{display:block;font:500 11.5px/1.3 var(--mono);color:var(--copper2)}
-.wev b{display:block;font:600 13px/1.3 var(--body)}
-.wev small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
-.wev.past{opacity:.5}
-.wev.allday{background:rgba(191,177,130,.14);border-color:rgba(191,177,130,.4)}
-.wev.allday b{color:var(--gold)}
-.wnone{color:rgba(243,238,228,.35);font-size:13px;padding:4px 2px}
-.evwhen{margin:0 0 6px;font:500 14px/1.4 var(--mono);color:var(--copper2)}
-.evwho{margin:0 0 16px;color:var(--muted)}
-@media (max-width:860px){
-  .timeline{height:auto;min-height:0;max-height:none;overflow:visible}
-  .top{flex-wrap:wrap}
-  .viewseg{order:9;width:100%;margin:2px 0 0;justify-content:center}
-  .viewseg button{flex:1}
-  .timeline{max-height:none;min-height:420px}
-}
-@media (max-width:640px){
-  .caltitle{min-width:0}
-  .calhead .tag{order:6;margin-left:50px}
-  .weekgrid{grid-template-columns:1fr;overflow:visible}
-  .wday{min-height:0}
-  .wday header{border-bottom:0;padding-bottom:0}
-}
-
-/* Outlook-style week grid */
-.wgrid{display:flex;flex-direction:column;min-height:0;flex:1;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.02)}
-.wg-row{display:grid;grid-template-columns:56px repeat(7,minmax(0,1fr))}
-.wg-head{border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
-.wg-dh{padding:8px 10px;border-left:1px solid rgba(255,255,255,.06);display:flex;align-items:baseline;gap:8px}
-.wg-dh b{font:600 12.5px/1 var(--head);color:var(--gold)}
-.wg-dh span{font:600 18px/1 var(--head)}
-.wg-dh.today{background:rgba(227,178,122,.10);box-shadow:inset 0 -3px 0 var(--copper2)}
-.wg-dh.today b,.wg-dh.today span{color:var(--copper2)}
-.wg-ad{min-height:30px;padding:4px;border-left:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:3px}
-.wg-adl{padding:9px 6px 0;font:500 10.5px/1 var(--mono);color:rgba(243,238,228,.45)}
-.wg-allday{border-bottom:1px solid var(--line)}
-.wg-chip{padding:3px 8px;border-radius:6px;background:rgba(191,177,130,.16);border:1px solid rgba(191,177,130,.35);color:var(--gold);font:600 11.5px/1.3 var(--head);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wg-body{overflow-y:auto;height:calc(100vh - 300px);height:calc(100dvh - 300px);min-height:280px}
-.wg-inner{position:relative}
-.wg-times{position:relative}
-.wg-times span{position:absolute;right:8px;font:500 11px/1 var(--mono);color:rgba(243,238,228,.5);transform:translateY(-6px)}
-.wg-col{position:relative;border-left:1px solid rgba(255,255,255,.06)}
-.wg-col.today{background:rgba(227,178,122,.04)}
-.wg-line{position:absolute;left:0;right:0;border-top:1px solid rgba(255,255,255,.06)}
-.wg-line.half{border-top-style:dashed;border-top-color:rgba(255,255,255,.035)}
-.ev{position:absolute;overflow:hidden;padding:4px 6px 4px 9px;border-radius:6px;text-align:left;cursor:pointer;color:var(--text);
-  background:linear-gradient(90deg,rgba(200,138,62,.28),rgba(200,138,62,.16));border:1px solid rgba(227,178,122,.28);border-left:3px solid var(--copper2)}
-.ev time{display:block;font:500 10.5px/1.3 var(--mono);color:var(--copper2)}
-.ev b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 12px/1.25 var(--body)}
-.ev.past{opacity:.5}
-.ev.short{display:flex;align-items:center;padding-top:0;padding-bottom:0}
-.ev.short b{-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;min-width:0}
-.ev.live{border-color:var(--copper2);box-shadow:0 0 0 1px var(--copper2)}
-.ev .jn{position:absolute;right:5px;bottom:4px;padding:3px 9px;border-radius:999px;border:0;background:var(--copper2);color:#1B1206;font:700 11px/1.2 var(--head);cursor:pointer}
-.ev .nt{display:inline-block;margin-top:2px;font:600 10px/1 var(--head);color:var(--gold)}
-.ev .nt.dot{position:absolute;right:48px;top:50%;width:7px;height:7px;margin:0;border-radius:50%;background:var(--gold);transform:translateY(-50%)}
-.ev .jn.sm{top:50%;bottom:auto;transform:translateY(-50%);padding:3px 9px;font-size:10.5px}
-.wg-now{position:absolute;left:0;right:0;border-top:2px solid var(--amber);z-index:3;pointer-events:none}
-.wg-now::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--amber)}
-.tl-ev .jn{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:5px 14px;border-radius:999px;border:0;background:var(--copper2);color:#1B1206;font:700 12px/1.2 var(--head);cursor:pointer}
-.tl-ev .nt,.agenda .nt{font:600 11px/1 var(--head);color:var(--gold);margin-left:6px}
-/* speaker notes */
-.evnotes{margin:4px 0 14px;padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
-.evnotes h3{margin:0 0 8px;font:600 14px/1.2 var(--head);color:var(--gold)}
-.evnotes textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:400 14px/1.4 var(--body);resize:vertical}
-.evnotes textarea:focus{outline:none;border-color:var(--copper2)}
-.evnotes .btnrow{margin-top:10px;align-items:center}
-.evnotes small{display:block;margin-top:8px;color:var(--muted);font-size:12.5px}
-.evnotes a.join{text-decoration:none}
-#evDlg{width:min(520px,calc(100% - 24px))}
-@media (min-width:641px){.weekgrid{display:none}}
-@media (max-width:640px){.wgrid{display:none}}
-
-/* Unsplash photo behind the glass (painted scene stays underneath as the fallback) */
-.scene .photo{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity 1.4s ease}
-.scene .photo.on{opacity:1}
-.scene .scrim{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;background:
-  linear-gradient(180deg,rgba(10,27,57,.62) 0%,rgba(10,27,57,.30) 38%,rgba(10,27,57,.42) 62%,rgba(10,27,57,.78) 100%)}
-.scene.photo-on .scrim{opacity:1}
-.credit{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:1;margin:0;font:500 11.5px/1.3 var(--body);color:rgba(243,238,228,.62);text-shadow:0 1px 3px rgba(3,8,20,.8)}
-.credit a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(243,238,228,.28)}
-.bgthumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.bgthumbs figure{margin:0;display:flex;flex-direction:column;gap:5px}
-.bgthumbs i{display:block;aspect-ratio:16/10;border-radius:10px;border:1px solid var(--line);background:#15305A center/cover no-repeat}
-.bgthumbs figure.now i{border-color:var(--copper2);box-shadow:0 0 0 1px var(--copper2)}
-.bgthumbs figcaption{font:600 11px/1.2 var(--head);color:var(--muted);text-transform:capitalize}
-@media (max-width:860px){.credit{left:14px;right:auto}}
-body:has(#settings:not([hidden])) .credit{display:none}
-.bgthumbs figcaption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-/* video on the TV */
-.watchcard{padding:18px 22px;display:flex;flex-direction:column;gap:12px}
-.watchcard h2{margin:0}
-.watchbtn{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left}
-.watchbtn:active{transform:translateY(1px)}
-.watchbtn b{display:block;font:600 15px/1.2 var(--head)}
-.watchbtn small{display:block;margin-top:3px;color:var(--muted);font-size:12.5px}
-.rlogo{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--copper2),var(--copper))}
-.rlogo svg{width:22px;height:22px}
-.watchnow{margin:0 0 12px;display:flex;align-items:center;gap:9px;font:600 15px/1.2 var(--head)}
-.watchnow .dot{background:var(--copper2);box-shadow:0 0 8px var(--copper2)}
-.watchcard .btnrow .ghost{flex:1}
-
-/* Spotify mini player */
-.spcard{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
-.sprow{display:flex;align-items:center;gap:14px;min-width:0}
-.spart{flex:none;width:58px;height:58px;border-radius:10px;background:#15305A center/cover no-repeat;border:1px solid var(--line);box-shadow:0 6px 16px rgba(3,8,20,.4)}
-.spmeta{min-width:0}
-.spmeta b{display:block;font:600 15px/1.25 var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spmeta small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spmeta .spdev{margin-top:2px;font:500 11px/1.2 var(--mono);color:var(--copper2)}
-.spbar{height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
-.spbar i{display:block;height:100%;width:0;background:var(--copper2);transition:width .9s linear}
-.spctl{display:flex;align-items:center;justify-content:center;gap:18px}
-.spctl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);display:grid;place-items:center;padding:0}
-.spctl button svg{width:20px;height:20px;fill:var(--text);stroke:var(--text);stroke-width:1.6;stroke-linejoin:round}
-.spctl .spplay{width:54px;height:54px;border:0;background:linear-gradient(180deg,var(--copper2),var(--copper))}
-.spctl .spplay svg{fill:#1B1206;stroke:#1B1206}
-.spctl button:disabled{opacity:.4}
-.askbox{display:flex;gap:8px;width:100%;margin-top:16px}
-.askbox input{flex:1;min-width:0;padding:12px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:400 14.5px/1.2 var(--body)}
-.askbox input:focus{outline:none;border-color:var(--copper2);box-shadow:0 0 0 3px rgba(227,178,122,.18)}
-.askbox button{flex:none;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:linear-gradient(180deg,var(--copper2),var(--copper))}
-.askbox button svg{width:20px;height:20px;fill:#1B1206}
-.askbox button:disabled{opacity:.5}
-/* inside Putte Utsikt's Meeting tab: Utsikt shows its own landscape, brand and clock */
-html.embed body{background:transparent}
-html.embed .scene,html.embed .credit,html.embed footer,html.embed .brand,html.embed .clock{display:none!important}
-html.embed .app{padding-top:4px;max-width:none}
+@media (max-height:660px){ body{overflow:auto;height:auto;min-height:100dvh} .vwrap{max-height:30vh} }
 </style>
 </head>
 <body>
-<script>if (/[?&]embed=1/.test(location.search) || window.self !== window.top) document.documentElement.classList.add("embed");</script>
-<div class="scene" aria-hidden="true">
-  <svg viewBox="0 0 1440 420" preserveAspectRatio="none">
-    <path d="M0 250 C180 190 320 230 470 200 S760 150 930 190 1230 170 1440 210 V420 H0Z" fill="#1E3358" opacity=".85"/>
-    <path d="M0 300 C220 260 380 290 560 270 S880 240 1060 275 1300 262 1440 280 V420 H0Z" fill="#152A4C"/>
-    <path d="M0 350 C260 330 520 352 760 338 S1180 326 1440 344 V420 H0Z" fill="#0D2043"/>
-  </svg>
-  <div class="photo" id="bgA"></div><div class="photo" id="bgB"></div><div class="scrim"></div>
-</div>
-<p class="credit" id="bgCredit" hidden></p>
+<header class="top">
+  <div class="brand"><span class="logo">P</span><span id="roomName">Putte</span><small id="roomDetail"></small></div>
+  <div class="clock" id="clock">--:--</div>
+  <button class="gear" id="gearBtn" type="button" aria-label="Choose apps">⚙</button>
+</header>
 
-<div class="app">
-  <header class="top">
-    <div class="brand"><span class="tile"><img src="/favicon.svg" alt="Putte"></span><div><b>PUTTE<span>.</span></b><small>MEETING ROOM</small></div></div>
-    <div class="roomname"><span id="roomName" style="display:inline;font:600 15px/1.2 var(--head);color:var(--text)">Mötesrummet</span><span id="roomDetail"></span></div>
-    <div class="seg viewseg" id="viewSeg" role="group" aria-label="View">
-      <button type="button" data-view="now" aria-pressed="true">Now</button>
-      <button type="button" data-view="day" aria-pressed="false">Day</button>
-      <button type="button" data-view="week" aria-pressed="false">Week</button>
-      <button type="button" data-view="news" aria-pressed="false">News</button>
-    </div>
-    <div class="spacer"></div>
-    <div class="pill" id="tvPill"><i class="dot" id="tvDot"></i><span id="tvText">On the TV</span></div>
-    <div class="clock" id="clock">--:--</div>
-    <button class="gear" id="gearBtn" aria-label="Settings" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
-  </header>
+<main class="page">
+  <section class="glass rowsec" aria-label="News">
+    <div class="rowhead"><h2>News</h2><span class="tag" id="newsTag" hidden></span></div>
+    <div class="hscroll" id="newsList"></div>
+  </section>
 
-  <div class="glass alert" id="alert" role="alert" hidden>
-    <i class="adot"></i>
-    <div class="atext"><b id="alertMsg"></b><span id="alertHint"></span><small id="alertRef"></small></div>
-    <button class="ghost" id="alertAct" type="button" hidden></button>
-    <button class="ax" id="alertX" type="button" aria-label="Dismiss">✕</button>
-  </div>
+  <section class="glass rowsec" aria-label="Meetings today">
+    <div class="rowhead"><h2>Meetings today</h2><span class="tag" id="meetTag" hidden></span></div>
+    <div class="hscroll" id="meetList"></div>
+  </section>
 
-  <!-- IDLE -->
-  <main class="idle" id="idle">
-    <div class="col" id="dayCol" hidden>
-      <section class="glass calpane">
-        <div class="calhead">
-          <button class="navbtn" id="dayPrev" type="button" aria-label="Previous day">‹</button>
-          <h2 class="caltitle" id="dayTitle">Today</h2>
-          <span class="tag" id="dayTag" hidden></span>
-          <button class="ghost small" id="dayToday" type="button">Today</button>
-          <button class="navbtn" id="dayNext" type="button" aria-label="Next day">›</button>
-        </div>
-        <div class="allday" id="dayAllDay" hidden></div>
-        <div class="timeline" id="timeline"><div class="tl-inner" id="tlInner"></div></div>
-      </section>
-    </div>
-    <div class="col" id="nowCol">
-      <section class="glass next" id="nextCard" aria-live="polite">
-        <p class="when" id="nextWhen"></p>
-        <h1 id="nextTitle">Loading today's meetings</h1>
-        <p class="meta" id="nextMeta"></p>
-        <button class="join" id="openTeamsBig" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2.5v3M16 2.5v3M7.5 13h3M13.5 13h3M7.5 17h3"/></svg>Open Teams calendar</button>
-        <button class="ghost" id="nextNotes" type="button" hidden style="position:absolute;right:32px;bottom:34px">Speaker notes</button>
-        <button class="join" id="joinNext" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>Join</button>
-      </section>
-      <section class="glass videoc" id="videoBox" hidden>
-        <div class="vhead"><i class="rlogo"><svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z" fill="currentColor"/></svg></i><b>REUTERS BUSINESS</b><small>latest video</small></div>
-        <div class="vwrap"><iframe id="vidFrame" title="Reuters Business latest video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen scrolling="no"></iframe></div>
-        <p class="vtitle" id="vidTitle"></p>
-      </section>
-    </div>
-    <aside class="col" id="newsCol">
-      <section class="glass later" id="newsBox">
-        <div class="row"><h2>News</h2><span class="tag" id="newsTagMini" hidden></span></div>
-        <ul class="news" id="newsMini"></ul>
-      </section>
-      <div class="glass ringcard">
-        <button class="ring" id="askRing" aria-label="Hold to talk to Putte"></button>
-        <p class="motto">Svara alltid.</p>
-        <p class="hint">Hold the ring and say “join my next meeting”.</p>
-        <form class="askbox" id="askForm" autocomplete="off">
-          <input id="askText" type="text" enterkeyhint="send" placeholder="Or type to Putte…" aria-label="Type to Putte">
-        </form>
-      </div>
-      <div class="glass spcard" id="spCard" hidden>
-        <div class="sprow">
-          <i class="spart" id="spArt"></i>
-          <div class="spmeta"><b id="spTitle">Spotify</b><small id="spArtist"></small><small class="spdev" id="spDev"></small></div>
-        </div>
-        <div class="spbar"><i id="spProg"></i></div>
-        <div class="spctl">
-          <button type="button" id="spPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></svg></button>
-          <button type="button" class="spplay" id="spPlay" aria-label="Play"><svg viewBox="0 0 24 24" id="spPlayIcon"><path d="M8 5l11 7-11 7z"/></svg></button>
-          <button type="button" id="spNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7L5 19z"/></svg></button>
-        </div>
-        <button type="button" class="ghost small" id="spConnect" hidden>Connect Spotify</button>
-      </div>
-      <div class="glass roomctl">
-        <h2>Room</h2>
-        <div class="vol">
-          <span>Volume</span>
-          <input type="range" min="0" max="100" value="50" id="vol" aria-label="Room volume">
-          <output id="volOut">50</output>
-        </div>
-        <div class="ctlrow" id="tvRow" hidden><span>TV</span><button class="switch" role="switch" aria-checked="true" id="tvSwitch" aria-label="TV power"></button></div>
-      </div>
-    </aside>
-    <section class="glass later appsbar" id="appsBox" hidden>
-      <div class="row"><h2>Apps</h2><button class="ghost small" id="appsEdit" type="button">Customize</button></div>
-      <div class="quick" id="appsList"></div>
-    </section>
-  </main>
+  <section class="glass vsec" aria-label="Reuters Business videos">
+    <div class="rowhead"><h2>Reuters Business videos</h2><span class="tag">YouTube</span></div>
+    <div class="vwrap"><iframe id="vidFrame" title="Reuters Business video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen scrolling="no"></iframe></div>
+    <p class="vtitle" id="vidTitle"></p>
+    <div class="hscroll vthumbs" id="vidThumbs"></div>
+  </section>
+</main>
 
-  <!-- WEEK -->
-  <main class="weekview" id="weekView" hidden>
-    <section class="glass calpane">
-      <div class="calhead">
-        <button class="navbtn" id="weekPrev" type="button" aria-label="Previous week">‹</button>
-        <h2 class="caltitle" id="weekTitle">This week</h2>
-        <span class="tag" id="weekTag" hidden></span>
-        <button class="ghost small" id="weekThis" type="button">This week</button>
-        <button class="navbtn" id="weekNext" type="button" aria-label="Next week">›</button>
-      </div>
-      <div class="wgrid" id="weekTimeGrid"></div>
-      <div class="weekgrid" id="weekGrid"></div>
-    </section>
-  </main>
+<footer class="glass appsbar" aria-label="Apps">
+  <div class="rowhead"><h2>Apps</h2><button class="ghost" id="appsEdit" type="button">Customize</button></div>
+  <div class="hscroll" id="appsList"></div>
+</footer>
 
-  <!-- NEWS -->
-  <main class="newsview" id="newsView" hidden>
-    <section class="glass calpane">
-      <div class="calhead">
-        <h2 class="caltitle" id="newsTitle">Business news</h2>
-        <span class="tag" id="newsTag" hidden></span>
-        <button class="ghost small" id="newsRefresh" type="button">Refresh</button>
-      </div>
-      <div class="newscols">
-        <section class="glass newscol"><h3>Reuters Business</h3><ul class="news" id="newsList-reuters"></ul></section>
-        <section class="glass newscol"><h3>CIO.com</h3><ul class="news" id="newsList-cio"></ul></section>
-      </div>
-    </section>
-  </main>
-
-  <!-- IN MEETING -->
-  <main class="meeting" id="meeting" hidden>
-    <div class="glass meetbar">
-      <h1 id="mTitle">Meeting</h1>
-      <span class="elapsed" id="mElapsed">00:00</span>
-      <div class="pill"><i class="dot"></i><span id="mLive">Live on the TV</span></div>
-    </div>
-    <div class="stage">
-      <button class="ring live" id="micRing" aria-label="Room microphone. Tap to mute"></button>
-      <p class="micstate" id="micState">The room can be heard</p>
-      <p class="micsub" id="micSub">Tap the ring to mute</p>
-    </div>
-    <div class="glass" style="padding:0">
-      <div class="sharebox" id="shareBox" hidden>
-        <b>Laptops in the room: room audio</b>
-        <ol>
-          <li>On the laptop, join the same meeting in Teams.</li>
-          <li>Signed in with the room's account? Tap <em>Add this device</em>. Teams turns its mic and camera off, so there's no echo.</li>
-          <li>Anyone else: choose <em>Audio off</em> (Don't use audio) before joining.</li>
-          <li>Press Share on the laptop. It shows on the TV for everyone.</li>
-        </ol>
-      </div>
-      <div class="controls" style="border:0;background:none;box-shadow:none">
-        <button class="ctl" id="camBtn" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Camera on</span></button>
-        <button class="ctl" id="shareBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V7M9 10l3-3 3 3"/></svg><span>Share laptop</span></button>
-        <button class="ctl" id="handBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-.5A5.5 5.5 0 014 15.5L3.5 13a1.5 1.5 0 012.7-1.2L8 14"/></svg><span>Raise hand</span></button>
-        <button class="ctl" id="volDown"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 12h4"/></svg><span>Quieter</span></button>
-        <button class="ctl" id="volUp"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 12h4M19 10v4"/></svg><span>Louder</span></button>
-        <button class="ctl leave" id="leaveBtn"><svg viewBox="0 0 24 24"><path d="M3 14.5c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 00-7 0v2.5l-3 1.5z"/></svg><span>Leave</span></button>
-      </div>
-    </div>
-  </main>
-
-
-  <!-- SETTINGS -->
-  <main class="settings" id="settings" hidden>
-    <div class="glass setbar"><h1>Settings</h1><button class="ghost" id="setDone">Done</button></div>
-    <div class="setgrid">
-      <section class="glass setcard">
-        <h2>Room</h2>
-        <label class="fld"><span>Room name</span><input data-k="KASTRUP_ROOM_NAME" autocomplete="off"></label>
-        <label class="fld"><span>Detail line</span><input data-k="KASTRUP_ROOM_DETAIL" placeholder="4 seats, TV in the room" autocomplete="off"></label>
-        <div class="fld" id="appsFld"><span>App buttons (shown in the bar at the bottom of the console)</span>
-          <input type="hidden" id="appsHidden" data-k="KASTRUP_APPS">
-          <div class="apppick" id="appsPicker"></div>
-          <div class="btnrow" style="margin-top:10px"><button class="ghost small" type="button" id="appsAdd">Add a custom app</button></div>
-          <small>Tick the apps you want as buttons. A custom app is Name|command, for example Notepad|notepad.exe or Spotify|start spotify</small>
-        </div>
-        <label class="fld"><span>Teams account</span><input class="mono" data-k="KASTRUP_TEAMS_ACCOUNT" type="email" spellcheck="false" autocomplete="off" placeholder="name@delaval.com"><small>Filled in for you when Teams asks you to sign in again. The password you type yourself.</small></label>
-      </section>
-      <section class="glass setcard" id="tabletCard" hidden>
-        <h2>This tablet</h2>
-        <p class="status" id="relayStatus"><i></i><span></span></p>
-        <label class="fld"><span>Putte bar address</span>
-          <span class="inrow"><input class="mono" id="barAddr" spellcheck="false" autocomplete="off" placeholder="https://192.168.50.59:8770"><button class="ghost" type="button" id="barUse">Use</button></span>
-          <small>Found by itself on the Wi-Fi. Type the address the TV shows if you ever need to.</small></label>
-        <div class="btnrow"><button class="ghost" type="button" id="barFind">Find the bar again</button></div>
-        <p class="status" id="backupStatus"><i></i><span>No settings saved on this tablet yet.</span></p>
-        <div class="btnrow"><button class="ghost" type="button" id="backupRestore" hidden>Restore settings to this bar</button></div>
-      </section>
-      <section class="glass setcard">
-        <h2>Calendar link</h2>
-        <p class="status" id="icsStatus"><i></i><span>Not set</span></p>
-        <label class="fld"><span>Outlook calendar link (ICS)</span><input class="mono" data-k="KASTRUP_ICS_URL" spellcheck="false" autocomplete="off" placeholder="https://outlook.office365.com/owa/calendar/…/calendar.ics"></label>
-        <small class="howto" style="color:var(--muted);font-size:13px;line-height:1.45">In Outlook on the web: Settings › Calendar › Shared calendars › <b>Publish a calendar</b>. Choose Calendar and <b>Can view all details</b>, tap Publish, then copy the <b>ICS</b> link here and Save.</small>
-      </section>
-      <section class="glass setcard">
-        <h2>Microsoft 365</h2>
-        <p class="status" id="msStatus"><i></i><span>Checking…</span></p>
-        <div class="devcode" id="msCode" hidden>Go to <a id="msUrl" href="https://microsoft.com/devicelogin" target="_blank" rel="noopener">microsoft.com/devicelogin</a> and enter<b id="msCodeVal"></b><small id="msCodeNote">This page updates when you're signed in.</small></div>
-        <label class="fld"><span>App (client) ID</span><input class="mono" data-k="MS365_CLIENT_ID" spellcheck="false" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000"></label>
-        <label class="fld"><span>Tenant</span><input class="mono" data-k="MS365_TENANT_ID" spellcheck="false" autocomplete="off" placeholder="organizations"></label>
-        <div class="btnrow"><button class="join small" id="msSignIn">Sign in</button><button class="ghost" id="msSignOut" hidden>Sign out</button></div>
-      </section>
-      <section class="glass setcard">
-        <h2>Google Docs</h2>
-        <p class="status" id="gStatus"><i></i><span>Checking…</span></p>
-        <div class="devcode" id="gCode" hidden>Go to <a id="gUrl" href="https://www.google.com/device" target="_blank" rel="noopener">google.com/device</a> and enter<b id="gCodeVal"></b><small id="gCodeNote">This page updates when you're connected.</small></div>
-        <label class="fld"><span>Google client ID</span><input class="mono" data-k="GOOGLE_CLIENT_ID" spellcheck="false" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
-        <label class="fld"><span>Google client secret</span>
-          <span class="inrow"><input class="mono" data-k="GOOGLE_CLIENT_SECRET" type="password" spellcheck="false" autocomplete="off"><button class="ghost" type="button" id="gShow">Show</button></span></label>
-        <small style="color:var(--muted);font-size:13px;line-height:1.45">Google Cloud › APIs &amp; Services: turn on <b>Google Drive API</b>, then Credentials › Create OAuth client › <b>TVs and Limited Input devices</b>. Paste the ID and secret, Save, then Connect.</small>
-        <div class="btnrow"><button class="join small" id="gConnect" type="button">Connect</button><button class="ghost" id="gDisconnect" type="button" hidden>Disconnect</button></div>
-      </section>
-      <section class="glass setcard">
-        <h2>Voice</h2>
-        <p class="status" id="voiceStatus"><i></i><span></span></p>
-        <label class="fld"><span>Putte listens for</span>
-          <select data-k="PUTTE_STT_LANGUAGE"><option value="">Swedish or English</option><option value="sv">Swedish</option><option value="en">English</option></select></label>
-      </section>
-      <section class="glass setcard">
-        <h2>Spotify</h2>
-        <p class="status" id="spStatus"><i></i><span>Checking…</span></p>
-        <label class="fld"><span>Spotify client ID</span><input class="mono" data-k="SPOTIPY_CLIENT_ID" spellcheck="false" autocomplete="off" placeholder="From putte.env"></label>
-        <label class="fld"><span>Spotify client secret</span><input class="mono" data-k="SPOTIPY_CLIENT_SECRET" type="password" spellcheck="false" autocomplete="off" placeholder="From putte.env"></label>
-        <small style="color:var(--muted);font-size:13px;line-height:1.45">The same Spotify app as Putte Utsikt, with <b>http://127.0.0.1:8888/callback</b> as redirect URI. Connect opens Spotify's sign-in on the TV: sign in there with the keyboard.</small>
-        <div class="btnrow"><button class="join small" id="spSignIn" type="button">Connect</button><button class="ghost" id="spSignOut" type="button" hidden>Disconnect</button></div>
-      </section>
-      <section class="glass setcard">
-        <h2>Background</h2>
-        <p class="status" id="bgStatus"><i></i><span>Checking…</span></p>
-        <div class="bgthumbs" id="bgThumbs"></div>
-        <label class="fld"><span>Unsplash access key</span>
-          <span class="inrow"><input class="mono" data-k="UNSPLASH_ACCESS_KEY" type="password" spellcheck="false" autocomplete="off" placeholder="From putte.env"><button class="ghost" type="button" id="bgShow">Show</button></span>
-          <small>The same keys as Putte Utsikt. unsplash.com › Your apps › Keys.</small></label>
-        <label class="fld"><span>Unsplash secret key</span>
-          <input class="mono" data-k="UNSPLASH_SECRET_KEY" type="password" spellcheck="false" autocomplete="off" placeholder="From putte.env"></label>
-        <div class="btnrow"><button class="ghost" type="button" id="bgNew">New photos</button></div>
-      </section>
-      <section class="glass setcard">
-        <h2>Console</h2>
-        <label class="fld"><span>Room PIN</span>
-          <span class="inrow"><input data-k="KASTRUP_PIN" type="password" inputmode="numeric" autocomplete="off" placeholder="No PIN"><button class="ghost" type="button" id="pinShow">Show</button></span>
-          <small>Other tablets ask for it once. Leave empty for no PIN.</small></label>
-        <label class="fld"><span>Port</span><input class="mono" data-k="KASTRUP_PORT" inputmode="numeric" autocomplete="off"></label>
-      </section>
-      <section class="glass setcard" id="tvCard">
-        <h2>TV browser</h2>
-        <label class="fld"><span>Browser</span>
-          <select data-k="KASTRUP_BROWSER"><option value="">Edge on Windows, Chrome on Linux</option><option value="msedge">Edge</option><option value="chrome">Chrome</option><option value="chromium">Chromium</option></select></label>
-        <div class="fld row"><span>Open in a window, not full screen</span><button class="switch" role="switch" aria-checked="false" data-k="KASTRUP_WINDOWED" aria-label="Open in a window"></button></div>
-        <label class="fld"><span>TV screen starts at</span><input class="mono" data-k="KASTRUP_SCREEN_X" inputmode="numeric" placeholder="e.g. 1920" autocomplete="off"><small>Pixels from the left, when the TV is an extended screen.</small></label>
-      </section>
-      <section class="glass setcard" id="problemsCard">
-        <h2>Recent problems</h2>
-        <ul class="problems" id="problems"></ul>
-        <div class="btnrow"><button class="ghost" id="problemsClear" type="button">Clear the list</button></div>
-      </section>
-      <section class="glass setcard">
-        <h2>About</h2>
-        <dl class="about"><dt>Version</dt><dd id="abVer"></dd><dt>Running</dt><dd id="abMode" style="font-family:var(--body);font-size:13.5px"></dd><dt>Settings file</dt><dd id="abFile"></dd><dt>Log</dt><dd id="abLog"></dd></dl>
-        <div class="btnrow"><button class="ghost" id="restartBtn">Restart Putte</button></div>
-      </section>
-    </div>
-    <div class="savebar"><span id="saveNote">Saved to kastrup.env</span><button class="join small" id="saveBtn" disabled>Save</button></div>
-  </main>
-  <footer>Alltid startklar</footer>
-</div>
-
-<div class="reply" id="reply" hidden><b>Putte</b><span id="replyText"></span><button class="join" id="replyOpen" hidden style="margin-top:12px;padding:12px 22px;font-size:15px">Open Teams</button></div>
-<div class="toast" id="toast" role="status"></div>
-<div class="offline" id="offline" hidden><div><b id="offTitle">Looking for Putte</b><p id="offText">Checking the connection…</p><button class="ghost" id="offRetry" type="button">Try now</button> <button class="ghost" id="offAddr" type="button" hidden>Enter the address</button><small id="offCount"></small></div></div>
-
-<dialog id="idDlg" aria-labelledby="idTitle">
-  <h2 id="idTitle">Join with meeting ID</h2>
-  <div class="fields">
-    <button class="field" id="fId" aria-pressed="true">Meeting ID<b id="vId"></b></button>
-    <button class="field" id="fPw" aria-pressed="false">Passcode<b id="vPw"></b></button>
-  </div>
-  <div class="pad" id="pad"></div>
-  <div class="dlgact">
-    <button class="ghost" id="idCancel">Cancel</button>
-    <button class="join" id="idJoin">Join</button>
+<dialog id="appPick">
+  <h3>Apps on this page</h3>
+  <div id="pickList"></div>
+  <div class="dlgbtns">
+    <button class="ghost" id="pickCancel" type="button">Cancel</button>
+    <button class="join" id="pickSave" type="button" style="min-height:52px">Save</button>
   </div>
 </dialog>
-
-<dialog id="evDlg" aria-labelledby="evTitle">
-  <h2 id="evTitle"></h2>
-  <p class="evwhen" id="evWhen"></p>
-  <p class="evwho" id="evWho"></p>
-  <div class="evnotes" id="evNotes">
-    <h3>Speaker notes</h3>
-    <div id="evNotesHave" hidden><div class="btnrow"><a class="join small" id="evNotesOpen" href="#" target="_blank" rel="noopener">Open speaker notes</a><button class="ghost" id="evNotesAgain" type="button">Write new notes</button></div></div>
-    <div id="evNotesMake">
-      <textarea id="evPoints" placeholder="What do you want to get across? (optional)"></textarea>
-      <div class="btnrow"><button class="ghost" id="evNotesGo" type="button">Write speaker notes</button></div>
-    </div>
-    <div id="evNotesOff" hidden><div class="btnrow"><button class="ghost" id="evNotesSetup" type="button">Set up in Settings</button></div></div>
-    <small id="evNotesMsg">Claude drafts them from the invite and your points, and saves them to Google Docs.</small>
-  </div>
-  <div class="dlgact"><button class="ghost" id="evClose" type="button">Close</button><button class="join" id="evJoin" type="button">Join</button></div>
-</dialog>
-
-<dialog id="pinDlg" class="pinbox" aria-labelledby="pinTitle">
-  <h2 id="pinTitle">Room PIN</h2>
-  <p class="hint" style="margin:0 0 12px">Enter the PIN set on the Putte bar.</p>
-  <input id="pinIn" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Room PIN">
-  <div class="dlgact"><button class="join" id="pinOk">Unlock</button></div>
-</dialog>
+<div id="toast" role="status"></div>
 
 <script>
 (function(){
-  var $ = function(id){ return document.getElementById(id); };
-  var pad2 = function(n){ return (n < 10 ? "0" : "") + n; };
-  var hm = function(d){ return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
-  var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
-  var settingsOpen = false, view = "now";
-  var S = {}, M = [], source = "sample", lastErr = 0, lastNotice = 0, busy = false, shareOpen = false, joinStartedAt = 0;
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
 
-  function toast(msg){
-    var t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toast.t); toast.t = setTimeout(function(){ t.classList.remove("show"); }, 3000);
-  }
-  /* Putte answers out loud in Roger's voice (ElevenLabs via the bar); the tablet's own voice if that isn't set up */
-  var voiceAudio = null;
-  function speak(text){
-    if (!text || S.speak === false) return;
-    var opt = { method: "POST", headers: { "X-Putte-Pin": pin, "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) };
-    fetch("/api/speak", opt).then(function(r){
-      var ct = r.headers.get("Content-Type") || "";
-      if (!r.ok || ct.indexOf("audio") < 0) throw new Error("no audio");
-      return r.blob();
-    }).then(function(b){
-      if (voiceAudio) { try { voiceAudio.pause(); } catch (e) {} }
-      voiceAudio = new Audio(URL.createObjectURL(b));
-      return voiceAudio.play();
-    }).catch(function(){
-      if (!window.speechSynthesis) return;
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = /[åäö]|\b(och|är|nu|inte|möte|låt)\b/i.test(text) ? "sv-SE" : "en-GB";
-      try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
-    });
-  }
-  var openUrl = "";
-  function reply(msg, ms, open){
-    openUrl = open || ""; $("replyOpen").hidden = !openUrl;
-    $("replyOpen").textContent = /^https?:/.test(openUrl) ? "Open speaker notes" : "Open Teams";
-    $("replyText").textContent = msg; $("reply").hidden = false;
-    clearTimeout(reply.t); reply.t = setTimeout(function(){ $("reply").hidden = true; }, ms || (openUrl ? 15000 : 4000));
-  }
-  function openTeams(d){
-    if (!d || !d.open) return;
-    toast("Opening Teams" + (d.title ? " for " + d.title : ""));
-    window.location.href = d.open;
-  }
-
-  var fails = 0, relayInfo = null;
-  var SLOW = { "/api/spotify/connect": 40000, "/api/watch": 60000, "/api/watch/stop": 30000, "/api/notes": 150000, "/api/google/connect": 25000, "/api/voice": 150000, "/api/join": 30000, "/api/joinid": 30000, "/api/meetnow": 30000, "/api/leave": 35000, "/api/tv": 30000, "/api/ms365/signin": 25000 };
-  function api(path, body, raw, quiet){
-    if (window.__PUTTE_API__) return Promise.resolve(window.__PUTTE_API__(path, body, raw));
-    var opt = { method: body === undefined && !raw ? "GET" : "POST", headers: { "X-Putte-Pin": pin } };
-    if (raw) { opt.body = raw; opt.headers["Content-Type"] = raw.type || "audio/webm"; }
-    else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
-    var ctl = window.AbortController ? new AbortController() : null, timer = null;
-    if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function(){ ctl.abort(); }, SLOW[path] || 15000); }
-    return fetch(path, opt).then(function(r){
-      return r.text().then(function(txt){
-        var d;
-        try { d = txt ? JSON.parse(txt) : {}; }
-        catch (e) { d = { ok: false, error: { code: "bad_answer", message: "Putte sent an answer the console couldn't read.", hint: "Reload the console. If it happens again, restart Putte." } }; }
-        if (r.status === 401 && d.error && d.error.code === "pin") { askPin(); var pe = new Error("pin"); pe.pin = true; throw pe; }
-        if (!r.ok && d.ok !== false) d = { ok: false, error: { code: "http", message: "Putte answered with an error (" + r.status + ").", hint: "Try again." } };
-        return d;
-      });
-    }).then(function(d){
-      clearTimeout(timer);
-      if (d && d.relay) relayInfo = d.relay;
-      if (d && d.ok === false && d.error && d.error.code === "bar_offline") {
-        fails++; if (fails >= 2 || path === "/api/state") setOnline(false, "bar");
-        var be = new Error("bar"); be.bar = true; throw be;
+function askPin(){
+  var p = window.prompt("Enter the Putte PIN");
+  if (p) { pin = p; try { localStorage.setItem("kastrup-pin", p); } catch (e) {} }
+  return !!p;
+}
+function api(path, body){
+  if (window.__PUTTE_API__) return Promise.resolve(window.__PUTTE_API__(path, body));
+  var opt = { method: body === undefined ? "GET" : "POST", headers: { "X-Putte-Pin": pin } };
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  return fetch(path, opt).then(function(r){
+    return r.json().catch(function(){ return { ok: false }; }).then(function(d){
+      if (r.status === 401 || (d && d.error && d.error.code === "pin")) {
+        if (askPin()) return api(path, body);
+        var e = new Error("pin"); e.pin = true; throw e;
       }
-      fails = 0; setOnline(true);
-      if (d && d.state) { S = d.state; render(); }
-      if (d && d.ok === false && d.error && !quiet) showError(d.error, { retry: function(){ api(path, body, raw); } });
       return d;
-    }, function(e){
-      clearTimeout(timer);
-      if (e.pin || e.bar) throw e;
-      if (e.name === "AbortError") {
-        if (!quiet) showError({ code: "timeout", message: "Putte took too long to answer.", hint: "It may still be finishing the last step. Try again in a moment." }, { retry: function(){ api(path, body, raw); } });
-      } else {
-        fails++;
-        if (fails >= 2) setOnline(false);
-        else if (!quiet) showError({ code: "unreachable", message: "The console lost contact with Putte.", hint: "Trying again…" });
-      }
-      throw e;
     });
-  }
+  });
+}
 
-  /* ---------- problems: one place that shows every error ---------- */
-  var seen = {}, alertCode = "";
-  var BANNER = { ms365_not_set: 1, ms365_signin: 1, ms365_permission: 1, ms365_down: 1, ms365_error: 1, voice_key: 1, voice_quota: 1, voice_down: 1,
-                 teams_signin: 1, teams_join: 1, browser_down: 1, internal: 1, offline: 1, settings_file: 1, bad_answer: 1, timeout: 1,
-                 unreachable: 1, script: 1, http: 1, tv_error: 1, sample: 1 };
-  var CRIT = { internal: 1, browser_down: 1, offline: 1, bad_answer: 1, script: 1, settings_file: 1, unreachable: 1 };
-  function actionFor(err, opts){
-    if (opts && opts.action) return opts.action;
-    var c = err.code || "";
-    if (c === "ms365_signin") return ["Sign in", function(){ openSettings(); setTimeout(function(){ $("msSignIn").click(); }, 400); }];
-    if (/^ms365_(not_set|permission)$|^voice_(key|not_set)$|^sample$|^settings_file$/.test(c)) return ["Open Settings", function(){ openSettings(); }];
-    if (c === "browser_down") return ["Restart Putte", restartPutte];
-    if (c === "internal") return ["See problems", function(){ openSettings("problems"); }];
-    if (opts && opts.retry && /^(timeout|ms365_down|ms365_busy|voice_down|teams_join|offline|http|tv_error)$/.test(c)) return ["Try again", opts.retry];
-    return null;
-  }
-  function showError(err, opts){
-    if (!err) return;
-    if (typeof err === "string") err = { message: err };
-    if (err.id) { if (seen[err.id]) return; seen[err.id] = 1; }
-    if (!BANNER[err.code] && !(opts && opts.banner)) { toast(err.message + (err.hint ? " " + err.hint : "")); return; }
-    alertCode = err.code || "";
-    $("alertMsg").textContent = err.message || "Something went wrong.";
-    $("alertHint").textContent = err.hint || "";
-    $("alertRef").textContent = err.id ? "Ref " + err.id : "";
-    $("alert").className = "glass alert" + (CRIT[err.code] ? " crit" : "");
-    var a = actionFor(err, opts), b = $("alertAct");
-    b.hidden = !a;
-    if (a) { b.textContent = a[0]; b.onclick = function(){ clearAlert(); a[1](); }; }
-    $("alert").hidden = false;
-  }
-  function clearAlert(prefix){
-    if (prefix && alertCode.indexOf(prefix) !== 0) return;
-    $("alert").hidden = true; alertCode = "";
-  }
-  $("alertX").addEventListener("click", function(){ clearAlert(); });
+var toastT;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+}
+function hm(ts){ var d = new Date(ts); return ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
 
-  var offWhy = "";
-  function setOnline(ok, why){
-    var o = $("offline");
-    if (ok) { if (!o.hidden) { o.hidden = true; clearAlert("unreachable"); toast(offWhy === "bar" ? "Connected to the Putte bar" : "Connected to Putte again"); } offWhy = ""; return; }
-    offWhy = why || "";
-    var local = location.hostname === "127.0.0.1" || location.hostname === "localhost";
-    if (why === "bar") {
-      $("offTitle").textContent = "Looking for the Putte bar";
-      $("offText").textContent = "Check that the Lenovo is on, Putte is running on it, and this tablet is on the same Wi-Fi. This screen connects by itself.";
+/* ---------- clock + room name ---------- */
+function tick(){ var d = new Date(); $("clock").textContent = ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
+setInterval(tick, 10000); tick();
+api("/api/state").then(function(d){
+  if (d && d.room) { $("roomName").textContent = d.room; if (d.detail) $("roomDetail").textContent = d.detail; }
+}).catch(function(){});
+
+/* ---------- row 1: news (one horizontal row) ---------- */
+var newsTimer;
+function loadNews(){
+  clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 300000);
+  return api("/api/news").then(function(d){
+    var feeds = (d && d.feeds) || [], all = [];
+    feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push({ title: it.title, link: it.link, published: it.published, feed: f.name }); }); });
+    all.sort(function(a,b){ return (b.published || 0) - (a.published || 0); });
+    var el = $("newsList"); el.innerHTML = "";
+    if (!all.length) {
+      el.innerHTML = '<div class="card ncard"><b>No headlines right now.</b><small>Reuters Business · CIO.com</small></div>';
     } else {
-      $("offTitle").textContent = local ? "Putte isn't running on this tablet" : "Looking for the Putte bar";
-      $("offText").textContent = local ? "Open Termux and type kastrup to start it. This screen reconnects by itself."
-        : "Check that Putte is running on the computer by the TV and that this tablet is on the same Wi-Fi.";
+      all.slice(0, 18).forEach(function(it){
+        var a = document.createElement("a"); a.className = "card ncard";
+        a.href = it.link || "#"; a.target = "_blank"; a.rel = "noopener";
+        var b = document.createElement("b"); b.textContent = it.title; a.appendChild(b);
+        var s = document.createElement("small"); s.textContent = (it.feed || "News") + (it.published ? " · " + hm(it.published * 1000) : ""); a.appendChild(s);
+        el.appendChild(a);
+      });
     }
-    $("offAddr").hidden = why !== "bar";
-    $("offCount").textContent = "Tried " + fails + " times";
-    o.hidden = false;
-  }
-  $("offRetry").addEventListener("click", function(){
-    $("offCount").textContent = offWhy === "bar" ? "Searching the Wi-Fi…" : "Trying…";
-    if (offWhy === "bar") api("/api/console/find", {}, undefined, true).then(poll, poll); else poll();
-  });
-  function setBarAddress(addr){
-    return api("/api/console/set", { url: addr }, undefined, true).then(function(d){
-      if (d && d.ok) { toast("Connected to the Putte bar"); setOnline(true); poll(); loadMeetings(); return true; }
-      showError(d && d.error ? d.error : "No Putte bar answered at that address."); return false;
-    }).catch(function(){ return false; });
-  }
-  $("offAddr").addEventListener("click", function(){
-    var a = prompt("The address the TV shows, for example https://192.168.50.59:8770", relayInfo && relayInfo.bar || "");
-    if (a) setBarAddress(a.trim());
-  });
+    var tag = $("newsTag"); tag.hidden = false; tag.textContent = all.length + " headlines";
+  }).catch(function(){});
+}
 
-  function reportClient(msg, src, line, stack){
-    try {
-      fetch("/api/clienterror", { method: "POST", headers: { "Content-Type": "application/json", "X-Putte-Pin": pin },
-        body: JSON.stringify({ message: String(msg).slice(0, 300), source: String(src || ""), line: line || "", stack: String(stack || "").slice(0, 1500) }) }).catch(function(){});
-    } catch (e) {}
-  }
-  window.addEventListener("error", function(e){
-    if (!e.message) return;
-    reportClient(e.message, e.filename, e.lineno, e.error && e.error.stack);
-    showError({ code: "script", message: "Something on this screen went wrong.", hint: "Reload the console to carry on." }, { action: ["Reload", function(){ location.reload(); }] });
-  });
-  window.addEventListener("unhandledrejection", function(e){
-    var r = e.reason || {};
-    if (r.pin || r.bar || r.name === "AbortError" || r.name === "TypeError") return;  // already shown by the request layer
-    reportClient("unhandled promise: " + (r.message || r), "", "", r.stack);
-  });
-  function act(path, body){ return api(path, body || {}).catch(function(){ return null; }); }
-
-  function askPin(){
-    if ($("pinDlg").open) return;
-    $("pinIn").value = ""; $("pinDlg").showModal(); $("pinIn").focus();
-  }
-  $("replyOpen").addEventListener("click", function(){
-    if (/^https?:/.test(openUrl)) window.open(openUrl, "_blank", "noopener"); else if (openUrl) window.location.href = openUrl;
-    $("reply").hidden = true;
-  });
-  var TABLET = function(){ return S.mode === "tablet"; };
-  $("pinOk").addEventListener("click", function(){
-    pin = $("pinIn").value.trim();
-    try { localStorage.setItem("kastrup-pin", pin); } catch (e) {}
-    $("pinDlg").close(); poll(); loadMeetings();
-  });
-
-  /* ---------- rendering ---------- */
-  function render(){
-    $("roomName").textContent = S.room || "Meeting room";
-    $("roomDetail").textContent = S.detail || "";
-    var inMeeting = S.phase === "in" || S.phase === "joining" || S.phase === "leaving";
-    if (inMeeting && settingsOpen) closeSettings();
-    var calm = !inMeeting && !settingsOpen;
-    $("idle").hidden = !calm || view !== "now"; $("weekView").hidden = !calm || view !== "week";
-    $("newsView").hidden = !calm || view !== "news";
-    $("nowCol").hidden = view !== "now"; $("dayCol").hidden = view !== "day";
-    $("meeting").hidden = !inMeeting; $("settings").hidden = !settingsOpen || inMeeting;
-    $("gearBtn").hidden = inMeeting; $("viewSeg").hidden = inMeeting;
-    if (!inMeeting) { shareOpen = false; }
-    $("tvRow").hidden = !S.tvControl;
-    $("tvSwitch").setAttribute("aria-checked", !!S.tvOn);
-    $("tvDot").classList.toggle("off", S.tvControl && !S.tvOn);
-    $("tvRow").parentNode.querySelector(".vol").hidden = S.volControl === false;
-    $("tvRow").parentNode.hidden = S.volControl === false && !S.tvControl;
-    if (TABLET()) { $("tvText").textContent = "Teams on this tablet"; $("tvDot").classList.remove("off"); }
-    else $("tvText").textContent = !S.browser ? (S.browserError ? "TV browser not running" : "Console demo") : (S.tvControl && !S.tvOn) ? "TV is off" : "On the TV";
-    if (document.activeElement !== $("vol")) setVolUI(S.vol);
-    if (S.error && S.error.at > lastErr) { lastErr = S.error.at; if (Date.now()/1000 - S.error.at < 60) showError(S.error); }
-    if (S.notice && S.notice.at > lastNotice) { lastNotice = S.notice.at; toast(S.notice.msg); }
-    if (inMeeting) renderMeeting(); else renderIdle();
-  }
-
-  var TEAMS_APP = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.microsoft.teams;S.browser_fallback_url=" + encodeURIComponent("https://teams.microsoft.com/v2/") + ";end";
-  function openTeamsApp(){ toast("Opening Teams"); window.location.href = TEAMS_APP; }
-  function noCalendar(){ return source === "none" || source === "signin"; }
-  function renderIdle(){
-    var tablet = S.mode === "tablet";
-    if (noCalendar() && !M.length) {
-      $("nextWhen").textContent = "";
-      $("nextTitle").textContent = tablet ? "Your meetings are in Teams" : "Calendar not connected";
-      $("nextMeta").textContent = source === "signin" ? "Sign in to Microsoft 365 in Settings to see them here too." :
-        tablet ? "Open the Teams calendar, join with a meeting ID, or add your Outlook calendar link in Settings." : "Add your Outlook calendar link in Settings to see meetings here.";
-      $("joinNext").hidden = true; $("openTeamsBig").hidden = !tablet; return;
+/* ---------- row 2: meetings, one Join button each ---------- */
+var meetTimer;
+function joinable(m){ return !m.allDay && (m.joinUrl || m.demo) && new Date(m.end) > new Date(); }
+function loadMeetings(){
+  clearTimeout(meetTimer); meetTimer = setTimeout(loadMeetings, 60000);
+  return api("/api/meetings").then(function(d){
+    var now = new Date();
+    var items = ((d && d.items) || []).filter(function(m){ return !m.allDay; })
+      .sort(function(a,b){ return new Date(a.start) - new Date(b.start); });
+    var el = $("meetList"); el.innerHTML = "";
+    var live = 0;
+    if (!items.length) {
+      el.innerHTML = '<div class="card mcard"><span class="when">Done</span><b>No more meetings today</b><small>Enjoy the quiet.</small></div>';
     }
-    $("openTeamsBig").hidden = true;
-    var now = new Date(), m = M[0];
-    if (!m) {
-      $("nextWhen").textContent = ""; $("nextTitle").textContent = "Nothing booked";
-      $("nextMeta").textContent = calErr
-        ? ("Calendar link didn't answer: " + String((calErr.detail || calErr.message || calErr.code || "error")).slice(0, 90) + " It retries by itself — tap the card to retry now.")
-        : "Start one with Meet now.";
-      $("joinNext").hidden = true;
-    } else {
-      var st = new Date(m.start), en = new Date(m.end), diff = Math.round((st - now) / 60000);
-      $("nextWhen").textContent = diff > 0 ? "Starts in " + (diff < 60 ? diff + " min" : Math.floor(diff/60) + " h " + (diff%60) + " min") : diff === 0 ? "Starting now" : "Started " + (-diff) + " min ago";
-      $("nextTitle").textContent = m.title;
-      $("nextMeta").textContent = hm(st) + "–" + hm(en) + (m.who ? ", " + m.who.charAt(0).toLowerCase() + m.who.slice(1) : "");
-      $("joinNext").hidden = !m;
-      var nb = $("nextNotes"); nb.hidden = !m.id || m.demo;
-      nb.textContent = NOTES[m.id] ? "Open speaker notes" : "Speaker notes";
-      nb.onclick = function(ev){ ev.stopPropagation(); if (NOTES[m.id]) window.open(NOTES[m.id].url, "_blank", "noopener"); else showEvent(m, true); };
-    }
-  }
+    items.forEach(function(m){
+      var s = new Date(m.start), e = new Date(m.end), nowish = s <= now && e > now; if (nowish) live++;
+      var c = document.createElement("div"); c.className = "card mcard";
+      var w = document.createElement("span"); w.className = "when";
+      w.textContent = hm(s) + "–" + hm(e) + (nowish ? " · now" : ""); c.appendChild(w);
+      var b = document.createElement("b"); b.textContent = m.title || "Meeting"; c.appendChild(b);
+      if (m.who) { var sm = document.createElement("small"); sm.textContent = m.who; c.appendChild(sm); }
+      if (joinable(m)) {
+        var j = document.createElement("button"); j.className = "join"; j.type = "button"; j.textContent = "Join";
+        j.addEventListener("click", function(){ join(m, j); });
+        c.appendChild(j);
+      } else if (e > now) {
+        var sm2 = document.createElement("small"); sm2.textContent = "No Teams link on this meeting"; c.appendChild(sm2);
+      }
+      el.appendChild(c);
+    });
+    var tag = $("meetTag"); tag.hidden = false;
+    tag.textContent = live ? live + " live now" : (items.length ? items.length + " today" : "");
+  }).catch(function(){});
+}
+function join(m, btn){
+  if (btn) { btn.disabled = true; setTimeout(function(){ btn.disabled = false; }, 3000); }
+  if (m.joinUrl) window.open(m.joinUrl, "_blank", "noopener");
+  api("/api/join", { id: m.id }).then(function(){
+    toast("Joining \u201C" + (m.title || "meeting") + "\u201D on the bar PC\u2026");
+  }).catch(function(){
+    toast("Could not join \u2014 check the calendar connection");
+  });
+}
 
-  function renderMeeting(){
-    $("mTitle").textContent = S.title || "Meeting";
-    var joining = S.phase === "joining", leaving = S.phase === "leaving";
-    $("mLive").textContent = joining ? "Joining…" : leaving ? "Leaving…" : "Live on the TV";
-    var r = $("micRing");
-    r.classList.toggle("live", !!S.mic && !joining);
-    r.classList.toggle("muted", !S.mic || joining);
-    r.setAttribute("aria-label", S.mic ? "Room microphone is on. Tap to mute" : "Room is muted. Tap to unmute");
-    $("micState").textContent = joining && S.signin ? "Sign in on the Lenovo" : joining ? "Joining " + (S.title || "the meeting") + "…" : leaving ? "Leaving…" : S.mic ? "The room can be heard" : "The room is muted";
-    $("micSub").textContent = joining && S.signin ? "Teams asks for your account. Putte joins as soon as you're done." : joining ? "It shows on the TV in a moment" : S.mic ? "Tap the ring to mute" : "Tap the ring to unmute";
-    var cam = $("camBtn"); cam.setAttribute("aria-pressed", !!S.cam); cam.classList.toggle("off", !S.cam);
-    cam.querySelector("span").textContent = S.cam ? "Camera on" : "Camera off";
-    $("shareBox").hidden = !shareOpen; $("shareBtn").setAttribute("aria-pressed", shareOpen);
-    var hd = $("handBtn"); hd.setAttribute("aria-pressed", !!S.hand);
-    hd.querySelector("span").textContent = S.hand ? "Lower hand" : "Raise hand";
-  }
-
-  function tick(){
-    var n = new Date();
-    $("clock").textContent = hm(n);
-    if (S.phase === "in" && S.since) {
-      var s = Math.max(0, Math.floor(Date.now()/1000 - S.since));
-      var h = Math.floor(s/3600), mm = Math.floor(s%3600/60), ss = s%60;
-      $("mElapsed").textContent = (h ? h + ":" : "") + pad2(mm) + ":" + pad2(ss);
-    } else if (S.phase !== "in") {
-      $("mElapsed").textContent = "";
-      if ($("meeting").hidden && !settingsOpen) renderIdle();
-    }
-  }
-
-  function poll(){ return api("/api/state", undefined, undefined, true).then(function(d){ if (d && d.phase) { S = d; render(); } }).catch(function(){}); }
-  var calStale = false, calUpdated = 0, calErr = null;
-  function loadMeetings(){
-    return api("/api/meetings", undefined, undefined, true).then(function(d){
-      if (!d || d.ok === false) return;
-      M = d.items || []; source = d.source; calStale = !!d.stale; calUpdated = d.updated || 0; calErr = d.error || null;
-      if (d.error) showError(d.error, { retry: function(){ loadMeetings(); } }); else clearAlert("ms365");
-      if (!S.phase || S.phase === "idle") renderIdle();
-    }).catch(function(){});
-  }
-
-  /* ---------- actions ---------- */
-  function join(m){
-    if (TABLET()) { act("/api/join", { id: m.id }).then(openTeams); return; }
-    joinStartedAt = Date.now(); S.phase = "joining"; S.title = m.title; render(); act("/api/join", { id: m.id });
-  }
-  $("joinNext").addEventListener("click", function(e){ e.stopPropagation(); if (M[0]) join(M[0]); });
-  $("nextCard").addEventListener("click", function(){ var m = M[0]; if (m && joinable(m)) openInTeams(m); else if (calErr) loadMeetings(); });
-  $("openTeamsBig").addEventListener("click", function(e){ e.stopPropagation(); openTeamsApp(); });
-  $("leaveBtn").addEventListener("click", function(){ S.phase = "leaving"; render(); act("/api/leave"); });
-  $("micRing").addEventListener("click", function(){ if (S.phase !== "in") return; S.mic = !S.mic; renderMeeting(); act("/api/mic"); });
-  $("camBtn").addEventListener("click", function(){ act("/api/camera"); });
-  $("handBtn").addEventListener("click", function(){ act("/api/hand"); });
-  $("shareBtn").addEventListener("click", function(){ shareOpen = !shareOpen; renderMeeting(); });
-
-  function setVolUI(v){ v = v == null ? 50 : v; $("vol").value = v; $("volOut").textContent = v; $("vol").style.setProperty("--v", v + "%"); }
-  var volT;
-  $("vol").addEventListener("input", function(e){ var v = +e.target.value; setVolUI(v); clearTimeout(volT); volT = setTimeout(function(){ act("/api/volume", { value: v }); }, 150); });
-  $("volDown").addEventListener("click", function(){ act("/api/volume", { delta: -10 }).then(function(){ toast("Volume " + S.vol); }); });
-  $("volUp").addEventListener("click", function(){ act("/api/volume", { delta: 10 }).then(function(){ toast("Volume " + S.vol); }); });
-  $("tvSwitch").addEventListener("click", function(){ act("/api/tv", { on: !S.tvOn }); });
-
-  /* ---------- hold the ring to talk ---------- */
-  var ring = $("askRing"), pres = $("presence"), holding = false, pressAt = 0, rec = null, chunks = [], stream = null, sr = null, srText = "";
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  function presence(text, listen){ if (!pres) return; pres.hidden = !text; pres.classList.toggle("listen", !!listen); pres.querySelector("span").textContent = text; }
-  function startHold(){
-    if (holding) return; holding = true; pressAt = Date.now();
-    ring.classList.add("live"); presence("Listening…", true);
-    fetch("/api/listening", { method: "POST", headers: { "X-Putte-Pin": pin, "Content-Type": "application/json" }, body: '{"on":true}' }).catch(function(){});
-    if (S.stt && navigator.mediaDevices && window.MediaRecorder) {
-      chunks = [];
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
-        stream = s;
-        if (!holding) { s.getTracks().forEach(function(t){ t.stop(); }); return; }
-        rec = new MediaRecorder(s); rec.ondataavailable = function(e){ if (e.data.size) chunks.push(e.data); }; rec.start();
-      }).catch(function(){ toast("Allow the microphone for this page to talk to Putte"); });
-    } else if (SR) {
-      srText = ""; sr = new SR(); sr.lang = navigator.language || "en-GB"; sr.interimResults = false;
-      sr.onresult = function(e){ srText = Array.prototype.map.call(e.results, function(r){ return r[0].transcript; }).join(" "); };
-      try { sr.start(); } catch (e) {}
-    }
-  }
-  function endHold(){
-    if (!holding) return; holding = false;
-    ring.classList.remove("live");
-    fetch("/api/listening", { method: "POST", headers: { "X-Putte-Pin": pin, "Content-Type": "application/json" }, body: '{"on":false}' }).catch(function(){});
-    var short = Date.now() - pressAt < 350;
-    if (rec && rec.state !== "inactive") {
-      var r0 = rec;
-      r0.onstop = function(){
-        if (stream) stream.getTracks().forEach(function(t){ t.stop(); });
-        if (short || !chunks.length) { presence(""); if (short) toast("Hold the ring while you speak"); return; }
-        presence("Thinking…");
-        var blob = new Blob(chunks, { type: r0.mimeType || "audio/webm" });
-        api("/api/voice", undefined, blob).then(function(d){ presence(""); if (d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); } if (d.notesUrl) loadNotes(); setTimeout(loadSp, 600); }, function(){ presence(""); });
-      };
-      r0.stop(); rec = null; return;
-    }
-    if (sr) {
-      var r = sr; sr = null;
-      r.onend = function(){
-        if (short || !srText) { presence(""); if (short) toast("Hold the ring while you speak"); return; }
-        presence("Thinking…");
-        act("/api/command", { text: srText }).then(function(d){ presence(""); if (d && d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); } if (d && d.notesUrl) loadNotes(); });
-      };
-      try { r.stop(); } catch (e) {}
+/* ---------- row 3: Reuters Business videos box ---------- */
+var vidTimer, VIDEOS = [];
+function loadVideo(){
+  clearTimeout(vidTimer); vidTimer = setTimeout(loadVideo, 600000);
+  return api("/api/video").then(function(d){
+    var vids = (d && d.videos) || ((d && d.video) ? [d.video] : []);
+    VIDEOS = vids;
+    var thumbs = $("vidThumbs"); thumbs.innerHTML = "";
+    if (!vids.length) {
+      $("vidFrame").removeAttribute("src");
+      $("vidTitle").textContent = "Reuters Business videos are unavailable right now.";
       return;
     }
-    presence("");
-    toast(short ? "Hold the ring while you speak" : "Voice needs the https address of the bar");
-  }
-  /* the same things, typed */
-  $("askForm").addEventListener("submit", function(e){
-    e.preventDefault();
-    var t = $("askText").value.trim(); if (!t) return;
-    $("askText").disabled = true; presence("Thinking…");
-    act("/api/command", { text: t }).then(function(d){
-      $("askText").disabled = false; presence("");
-      if (d && d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); $("askText").value = ""; }
-      if (d && d.notesUrl) loadNotes();
-      if (d && d.spotify) renderSp(d.spotify); else loadSp();
+    vids.forEach(function(v, i){
+      var b = document.createElement("button"); b.type = "button"; b.className = "vthumb" + (i === 0 ? " on" : "");
+      var img = document.createElement("img"); img.src = "https://i.ytimg.com/vi/" + v.videoId + "/hqdefault.jpg"; img.alt = ""; img.loading = "lazy";
+      var sp = document.createElement("span"); sp.textContent = v.title;
+      b.appendChild(img); b.appendChild(sp);
+      b.addEventListener("click", function(){ playVid(v, b); });
+      thumbs.appendChild(b);
     });
-  });
-  ring.addEventListener("pointerdown", function(e){ e.preventDefault(); if (ring.setPointerCapture) ring.setPointerCapture(e.pointerId); startHold(); });
-  ring.addEventListener("pointerup", endHold);
-  ring.addEventListener("pointercancel", endHold);
-  ring.addEventListener("contextmenu", function(e){ e.preventDefault(); });
-  document.addEventListener("keydown", function(e){
-    if (e.code !== "Space" || e.repeat || settingsOpen || !$("meeting").hidden || $("idDlg").open || $("pinDlg").open) return;
-    var tag = (e.target.tagName || "").toUpperCase();
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
-    e.preventDefault(); startHold();
-  });
-  document.addEventListener("keyup", function(e){ if (e.code === "Space" && holding) { e.preventDefault(); endHold(); } });
+    playVid(vids[0], thumbs.children[0]);
+  }).catch(function(){});
+}
+function playVid(v, btn){
+  $("vidFrame").src = v.embed;
+  $("vidTitle").textContent = v.title;
+  var thumbs = $("vidThumbs");
+  Array.prototype.forEach.call(thumbs.children, function(x){ x.classList.remove("on"); });
+  if (btn) btn.classList.add("on");
+}
 
-  /* ---------- join with meeting ID ---------- */
-  var dlg = $("idDlg"), vals = { id: "", pw: "" }, field = "id";
-  function renderDlg(){
-    $("vId").textContent = vals.id.replace(/(\d{3})(?=\d)/g, "$1 ");
-    $("vPw").textContent = vals.pw;
-    $("fId").setAttribute("aria-pressed", field === "id");
-    $("fPw").setAttribute("aria-pressed", field === "pw");
+/* ---------- bottom row: local app buttons ---------- */
+var ALL_APPS = [];
+function selectedIds(){
+  try { var s = JSON.parse(localStorage.getItem("putte-apps") || "null"); if (s && s.length) return s; } catch (e) {}
+  return ALL_APPS.map(function(a){ return a.id; });
+}
+function renderApps(){
+  var el = $("appsList"); el.innerHTML = "";
+  var sel = selectedIds();
+  var apps = ALL_APPS.filter(function(a){ return sel.indexOf(a.id) >= 0; });
+  if (!apps.length) {
+    el.innerHTML = '<div class="card" style="width:auto"><b>No apps chosen</b><small>Tap Customize to pick apps.</small></div>';
+    return;
   }
-  ["1","2","3","4","5","6","7","8","9","abc","0","del"].forEach(function(k){
-    var b = document.createElement("button"); b.textContent = k === "abc" ? "Aa" : k === "del" ? "⌫" : k;
-    b.setAttribute("aria-label", k === "del" ? "Delete" : k === "abc" ? "Letters for the passcode" : k);
+  apps.forEach(function(a){
+    var b = document.createElement("button"); b.type = "button"; b.className = "appbtn"; b.textContent = a.name;
     b.addEventListener("click", function(){
-      if (k === "del") vals[field] = vals[field].slice(0, -1);
-      else if (k === "abc") { field = "pw"; toast("Type the letters on the keyboard"); }
-      else if (vals[field].length < 16) vals[field] += k;
-      renderDlg();
+      api("/api/launch", { id: a.id }).then(function(r){
+        toast("Opening " + ((r && r.name) || a.name) + " on the bar PC\u2026");
+      }).catch(function(){ toast("Could not open " + a.name); });
     });
-    $("pad").appendChild(b);
+    el.appendChild(b);
   });
-  $("fId").addEventListener("click", function(){ field = "id"; renderDlg(); });
-  $("fPw").addEventListener("click", function(){ field = "pw"; renderDlg(); });
-  dlg.addEventListener("keydown", function(e){
-    if (e.key === "Backspace") { vals[field] = vals[field].slice(0, -1); renderDlg(); e.preventDefault(); }
-    else if (e.key.length === 1 && /[0-9A-Za-z]/.test(e.key) && vals[field].length < 16) {
-      if (field === "id" && !/\d/.test(e.key)) return;
-      vals[field] += e.key; renderDlg();
-    }
+}
+function loadApps(){
+  return api("/api/apps").then(function(d){
+    ALL_APPS = (d && d.apps) || [];
+    renderApps();
+  }).catch(function(){});
+}
+function openPick(){
+  var dlg = $("appPick"), list = $("pickList"); list.innerHTML = "";
+  var sel = selectedIds();
+  ALL_APPS.forEach(function(a){
+    var lab = document.createElement("label"); lab.className = "pick";
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = sel.indexOf(a.id) >= 0; cb.dataset.id = a.id;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + a.name));
+    list.appendChild(lab);
   });
-  $("idCancel").addEventListener("click", function(){ dlg.close(); });
-  $("idJoin").addEventListener("click", function(){
-    if (vals.id.length < 9) { toast("Enter the meeting ID from the invite"); return; }
-    dlg.close();
-    if (TABLET()) { act("/api/joinid", { meetingId: vals.id, passcode: vals.pw }).then(openTeams); return; }
-    S.phase = "joining"; S.title = "Meeting"; render();
-    act("/api/joinid", { meetingId: vals.id, passcode: vals.pw });
-  });
+  if (!ALL_APPS.length) list.innerHTML = '<div class="pick">No apps configured (KASTRUP_APPS).</div>';
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+}
+$("gearBtn").addEventListener("click", openPick);
+$("appsEdit").addEventListener("click", openPick);
+$("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
+$("pickSave").addEventListener("click", function(){
+  var ids = [];
+  Array.prototype.forEach.call($("pickList").querySelectorAll("input:checked"), function(cb){ ids.push(cb.dataset.id); });
+  try { localStorage.setItem("putte-apps", JSON.stringify(ids)); } catch (e) {}
+  $("appPick").close(); renderApps(); toast(ids.length + " apps on the page");
+});
 
-
-
-  /* ---------- Day and Week ---------- */
-  var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  function midnight(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
-  function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
-  function ymd(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
-  function monday(d){ var x = midnight(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
-  function isoWeek(d){ var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); var n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n);
-    return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); }
-  function sameDay(a, b){ return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
-  function onDay(m, day){
-    if (m.allDay) return m.startDate <= ymd(day) && ymd(day) < m.endDate;
-    var st = new Date(m.start), en = new Date(m.end), d0 = midnight(day), d1 = addDays(d0, 1);
-    return st < d1 && en > d0;
-  }
-  var dayDate = midnight(new Date()), weekStart = monday(new Date()), calData = {}, calTimer = null;
-
-  function setView(v){
-    if (settingsOpen && !closeSettings()) return;
-    view = v;
-    Array.prototype.forEach.call(document.querySelectorAll("#viewSeg button"), function(b){ b.setAttribute("aria-pressed", b.dataset.view === v); });
-    render();
-    if (v === "now") renderIdle(); else if (v === "news") loadNews(); else loadCal(true);
-  }
-  Array.prototype.forEach.call(document.querySelectorAll("#viewSeg button"), function(b){ b.addEventListener("click", function(){ setView(b.dataset.view); }); });
-
-  /* ---------- news ---------- */
-  var newsTimer;
-  function loadApps(){
-    return api("/api/apps", undefined, undefined, true).then(function(d){
-      var box = $("appsBox"), list = $("appsList");
-      if (!box || !list) return;
-      list.innerHTML = "";
-      var apps = (d && d.apps) || [];
-      box.hidden = !apps.length;
-      apps.forEach(function(a){
-        var b = document.createElement("button");
-        b.className = "ghost"; b.type = "button"; b.textContent = a.name;
-        b.addEventListener("click", function(){
-          api("/api/launch", { id: a.id }).then(function(r){ toast("Opening " + (r && r.name ? r.name : a.name) + " on the bar PC…"); });
-        });
-        list.appendChild(b);
-      });
-    }).catch(function(){});
-  }
-  var vidTimer, lastVid = "";
-  function loadVideo(){
-    clearTimeout(vidTimer); vidTimer = setTimeout(loadVideo, 300000);
-    return api("/api/video", undefined, undefined, true).then(function(d){
-      var box = $("videoBox"); if (!box) return;
-      if (d && d.video && d.video.videoId) {
-        box.hidden = false;
-        if (d.video.videoId !== lastVid) { lastVid = d.video.videoId; var fr = $("vidFrame"); if (fr) fr.src = d.video.embed; }
-        var tt = $("vidTitle"); if (tt) tt.textContent = d.video.title || "Reuters Business video";
-      } else box.hidden = true;
-    }).catch(function(){});
-  }
-  function loadNews(){
-    clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 300000);
-    return api("/api/news", undefined, undefined, true).then(function(d){ if (d && d.feeds) renderNews(d.feeds); }).catch(function(){});
-  }
-  function renderNews(feeds){
-    var upd = 0;
-    feeds.forEach(function(f){
-      var ul = $("newsList-" + f.id); if (!ul) return;
-      ul.innerHTML = "";
-      (f.items || []).forEach(function(it){
-        var li = document.createElement("li"), a = document.createElement("a");
-        a.href = it.link; a.target = "_blank"; a.rel = "noopener";
-        var b = document.createElement("b"); b.textContent = it.title; a.appendChild(b);
-        if (it.published) { var s = document.createElement("small"); s.textContent = new Date(it.published * 1000).toLocaleString(); a.appendChild(s); }
-        li.appendChild(a); ul.appendChild(li);
-      });
-      if (!f.items || !f.items.length) ul.innerHTML = '<li class="wnone">' + (f.error ? 'Could not load right now.' : 'No headlines.') + '</li>';
-      if (f.updated) upd = Math.max(upd, f.updated);
-    });
-    var mini = $("newsMini");
-    if (mini) {
-      mini.innerHTML = "";
-      var all = [];
-      feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push({ title: it.title, link: it.link, published: it.published, feed: f.name }); }); });
-      all.sort(function(a, b){ return (b.published || 0) - (a.published || 0); });
-      all.slice(0, 24).forEach(function(it){
-        var li = document.createElement("li"), a = document.createElement("a");
-        a.href = it.link; a.target = "_blank"; a.rel = "noopener";
-        var b = document.createElement("b"); b.textContent = it.title; a.appendChild(b);
-        var s = document.createElement("small"); s.textContent = (it.feed || "") + (it.published ? " · " + hm(new Date(it.published * 1000)) : ""); a.appendChild(s);
-        li.appendChild(a); mini.appendChild(li);
-      });
-      if (!all.length) mini.innerHTML = '<li class="wnone">No headlines right now.</li>';
-    }
-    var tag = $("newsTag");
-    if (upd) { tag.hidden = false; tag.textContent = "As of " + hm(new Date(upd * 1000)); } else tag.hidden = true;
-    var mt = $("newsTagMini");
-    if (mt) { if (upd) { mt.hidden = false; mt.textContent = "As of " + hm(new Date(upd * 1000)); } else mt.hidden = true; }
-  }
-  $("newsRefresh").addEventListener("click", function(){ loadNews(); });
-  $("appsEdit").addEventListener("click", function(){ openSettings(); setTimeout(function(){ var f = $("appsFld"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350); });
-
-  function calKey(){ return view === "week" ? ymd(weekStart) + "/7" : ymd(dayDate) + "/1"; }
-  function loadCal(fresh){
-    if (view === "now") return;
-    var key = calKey(), parts = key.split("/");
-    if (calData[key]) drawCal();
-    else if (view === "day") { $("tlInner").innerHTML = ""; }
-    api("/api/calendar?date=" + parts[0] + "&days=" + parts[1], undefined, undefined, true).then(function(d){
-      if (!d || d.ok === false || !d.items) { if (d && d.error) showError(d.error, { retry: function(){ loadCal(true); } }); return; }
-      calData[key] = d;
-      if (d.error) showError(d.error, { retry: function(){ loadCal(true); } });
-      if (calKey() === key) drawCal(fresh);
-    }).catch(function(){});
-    clearTimeout(calTimer); calTimer = setTimeout(function(){ loadCal(false); }, 60000);
-  }
-  function tagFor(el, d){
-    if (d && (d.source === "none" || d.source === "signin")) { el.hidden = false; el.textContent = "Calendar not connected"; return; }
-    if (!d || d.source === "sample") { el.hidden = !d; el.textContent = "Sample calendar"; return; }
-    el.hidden = !d.stale; el.textContent = d.updated ? "As of " + hm(new Date(d.updated * 1000)) : "Not refreshed";
-  }
-  function drawCal(scrollNow){ if (view === "day") drawDay(scrollNow); else if (view === "week") drawWeek(); }
-
-  function joinable(m){ return (m.joinUrl || m.demo) && !m.allDay && new Date(m.end) > new Date(); }
-  function teamsDeepLink(url){
-    var u = new URL(url), rest = u.host + u.pathname + (u.search ? "?" + u.search : "");
-    return "intent://" + rest + "#Intent;scheme=https;package=com.microsoft.teams;S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
-  }
-  function openInTeams(m){
-    if (m.joinUrl && TABLET()) { window.location.href = teamsDeepLink(m.joinUrl); return; }
-    join(m);
-  }
-  function evClick(m){ return function(){ if (joinable(m)) openInTeams(m); else showEvent(m); }; }
-
-  function drawDay(scrollNow){
-    var d = calData[ymd(dayDate) + "/1"], today = sameDay(dayDate, new Date());
-    var rel = today ? "Today" : sameDay(dayDate, addDays(new Date(), 1)) ? "Tomorrow" : sameDay(dayDate, addDays(new Date(), -1)) ? "Yesterday" : DAYS[dayDate.getDay()];
-    $("dayTitle").innerHTML = ""; $("dayTitle").appendChild(document.createTextNode(rel));
-    var sm = document.createElement("small"); sm.textContent = DAYS[dayDate.getDay()] + " " + dayDate.getDate() + " " + MONTHS[dayDate.getMonth()]; $("dayTitle").appendChild(sm);
-    $("dayToday").hidden = today;
-    tagFor($("dayTag"), d);
-    var items = d ? d.items.filter(function(m){ return onDay(m, dayDate); }) : [];
-    var all = items.filter(function(m){ return m.allDay; }), timed = items.filter(function(m){ return !m.allDay; });
-    var ad = $("dayAllDay"); ad.innerHTML = ""; ad.hidden = !all.length;
-    all.forEach(function(m){ var c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = m.title; c.onclick = evClick(m); ad.appendChild(c); });
-
-    var d0 = midnight(dayDate), mins = function(t){ return Math.max(0, Math.min(1440, (t - d0) / 60000)); };
-    var first = 7, last = 19;
-    timed.forEach(function(m){ first = Math.min(first, Math.floor(mins(new Date(m.start)) / 60)); last = Math.max(last, Math.ceil(mins(new Date(m.end)) / 60)); });
-    if (today) { var nh = new Date().getHours(); first = Math.min(first, nh); last = Math.max(last, nh + 1); }
-    var H = 56, inner = $("tlInner"); inner.innerHTML = ""; inner.style.height = ((last - first) * H + 16) + "px";
-    for (var h = first; h <= last; h++) {
-      var row = document.createElement("div"); row.className = "tl-hour"; row.style.top = ((h - first) * H + 8) + "px";
-      row.innerHTML = "<span>" + pad2(h % 24) + ":00</span>"; inner.appendChild(row);
-    }
-    // lay out overlapping meetings side by side
-    var evs = timed.map(function(m){ return { m: m, a: mins(new Date(m.start)), b: Math.max(mins(new Date(m.end)), mins(new Date(m.start)) + 15) }; })
-                   .sort(function(x, y){ return x.a - y.a || y.b - x.b; });
-    var cluster = [], clusterEnd = -1;
-    function flush(){
-      var lanes = [];
-      cluster.forEach(function(e){ var i = 0; while (lanes[i] > e.a) i++; lanes[i] = e.b; e.lane = i; });
-      cluster.forEach(function(e){ e.lanes = lanes.length; });
-      cluster = [];
-    }
-    evs.forEach(function(e){ if (e.a >= clusterEnd && cluster.length) flush(); cluster.push(e); clusterEnd = Math.max(clusterEnd, e.b); });
-    if (cluster.length) flush();
-    var now = new Date();
-    evs.forEach(function(e){
-      var m = e.m, st = new Date(m.start), en = new Date(m.end);
-      var el = document.createElement("button"); el.type = "button";
-      var top = (e.a / 60 - first) * H + 8, height = Math.max(26, (e.b - e.a) / 60 * H - 3);
-      el.className = "tl-ev" + (height < 46 ? " short" : "") + (en < now ? " past" : st <= now && now < en ? " live" : "");
-      el.style.top = top + "px"; el.style.height = height + "px";
-      el.style.left = "calc(" + (e.lane * 100 / e.lanes) + "% + 2px)"; el.style.width = "calc(" + (100 / e.lanes) + "% - 6px)";
-      el.innerHTML = "<time></time><b></b><small></small>";
-      el.querySelector("time").textContent = hm(st) + "–" + hm(en);
-      el.querySelector("b").textContent = m.title;
-      el.querySelector("small").textContent = height > 70 ? (m.who || "") : "";
-      if (NOTES[m.id]) { var nt = document.createElement("span"); nt.className = "nt"; nt.textContent = "Notes"; el.querySelector("b").appendChild(nt); }
-      if (joinable(m) && height >= 26) { var jb = document.createElement("span"); jb.className = "jn"; jb.textContent = "Join"; jb.setAttribute("role", "button");
-        jb.onclick = (function(mm){ return function(ev){ ev.stopPropagation(); join(mm); }; })(m); el.appendChild(jb); el.style.paddingRight = "70px"; }
-      el.onclick = evClick(m);
-      inner.appendChild(el);
-    });
-    if (!timed.length) {
-      var em = document.createElement("div"); em.className = "tl-empty";
-      if (d && (d.source === "none" || d.source === "signin")) {
-        em.style.pointerEvents = "auto";
-        em.innerHTML = '<div style="text-align:center"><p style="margin:0 0 12px">Your meetings are in the Teams calendar.</p></div>';
-        if (S.mode === "tablet") { var ob = document.createElement("button"); ob.type = "button"; ob.className = "ghost"; ob.textContent = "Open Teams calendar"; ob.onclick = openTeamsApp; em.firstChild.appendChild(ob); }
-      } else em.textContent = d ? "Nothing booked." : "Loading…";
-      inner.appendChild(em);
-    }
-    if (today) {
-      var nl = document.createElement("div"); nl.className = "tl-now"; nl.id = "tlNow";
-      nl.style.top = ((mins(now) / 60 - first) * H + 8) + "px"; inner.appendChild(nl);
-    }
-    if (scrollNow) {
-      var target = Math.max(0, today ? (mins(now) / 60 - first - 1) * H : evs.length ? (evs[0].a / 60 - first - 0.5) * H : 0);
-      var tl = $("timeline");
-      if (tl.scrollHeight > tl.clientHeight + 2) tl.scrollTop = target;
-      else if (window.innerWidth <= 860 && target > 0) window.scrollTo({ top: tl.getBoundingClientRect().top + window.scrollY + target - 80, behavior: "smooth" });
-    }
-  }
-
-  function lanes(evs){
-    var cluster = [], end = -1;
-    function flush(){ var ls = []; cluster.forEach(function(e){ var i = 0; while (ls[i] > e.a) i++; ls[i] = e.b; e.lane = i; }); cluster.forEach(function(e){ e.lanes = ls.length; }); cluster = []; }
-    evs.sort(function(x, y){ return x.a - y.a || y.b - x.b; }).forEach(function(e){ if (e.a >= end && cluster.length) flush(); cluster.push(e); end = Math.max(end, e.b); });
-    if (cluster.length) flush();
-    return evs;
-  }
-  function drawWeekGrid(d){
-    var box = $("weekTimeGrid"), now = new Date(), H = 56, first = 7, last = 19, days = [];
-    for (var i = 0; i < 7; i++) days.push(addDays(weekStart, i));
-    var items = d ? d.items : [];
-    items.forEach(function(m){ if (m.allDay) return; var st = new Date(m.start), en = new Date(m.end);
-      if (en - weekStart < 0 || st - addDays(weekStart, 7) > 0) return;
-      first = Math.min(first, st.getHours()); last = Math.max(last, Math.min(24, en.getHours() + (en.getMinutes() ? 1 : 0) || 24)); });
-    if (sameDay(monday(now), weekStart)) { first = Math.min(first, now.getHours()); last = Math.max(last, now.getHours() + 1); }
-    var html = '<div class="wg-row wg-head"><div></div>';
-    days.forEach(function(dd){ html += '<div class="wg-dh' + (sameDay(dd, now) ? " today" : "") + '"><b>' + DAYS[dd.getDay()].slice(0, 3) + '</b><span>' + dd.getDate() + '</span></div>'; });
-    html += '</div><div class="wg-row wg-allday"><div class="wg-adl">all day</div>';
-    days.forEach(function(){ html += '<div class="wg-ad"></div>'; });
-    html += '</div><div class="wg-body"><div class="wg-row wg-inner" style="height:' + ((last - first) * H + 10) + 'px"><div class="wg-times">';
-    for (var h = first; h < last; h++) html += '<span style="top:' + ((h - first) * H + 5) + 'px">' + pad2(h) + ':00</span>';
-    html += '</div>';
-    days.forEach(function(dd){ html += '<div class="wg-col' + (sameDay(dd, now) ? " today" : "") + '"></div>'; });
-    html += '</div></div>';
-    box.innerHTML = html;
-    var cols = box.querySelectorAll(".wg-col"), ads = box.querySelectorAll(".wg-ad");
-    days.forEach(function(dd, i){
-      var col = cols[i];
-      for (var h = first; h < last; h++) {
-        var ln = document.createElement("div"); ln.className = "wg-line"; ln.style.top = ((h - first) * H + 5) + "px"; col.appendChild(ln);
-        var hl = document.createElement("div"); hl.className = "wg-line half"; hl.style.top = ((h - first) * H + 5 + H / 2) + "px"; col.appendChild(hl);
-      }
-      items.filter(function(m){ return m.allDay && onDay(m, dd); }).forEach(function(m){
-        var c = document.createElement("button"); c.type = "button"; c.className = "wg-chip"; c.textContent = m.title; c.onclick = evClick(m); ads[i].appendChild(c);
-      });
-      var d0 = midnight(dd);
-      var evs = items.filter(function(m){ return !m.allDay && onDay(m, dd); }).map(function(m){
-        var a = Math.max(0, (new Date(m.start) - d0) / 60000), b = Math.min(1440, (new Date(m.end) - d0) / 60000);
-        return { m: m, a: a, b: Math.max(b, a + 20) };
-      });
-      lanes(evs).forEach(function(e){
-        var m = e.m, st = new Date(m.start), en = new Date(m.end), el = document.createElement("div");
-        var top = (e.a / 60 - first) * H + 5, height = Math.max(22, (e.b - e.a) / 60 * H - 2);
-        el.className = "ev" + (height < 40 ? " short" : "") + (en < now ? " past" : st <= now && now < en ? " live" : "");
-        el.style.top = top + "px"; el.style.height = height + "px";
-        el.style.left = "calc(" + (e.lane * 100 / e.lanes) + "% + 2px)"; el.style.width = "calc(" + (100 / e.lanes) + "% - 4px)";
-        el.innerHTML = (height >= 34 ? "<time></time>" : "") + "<b></b>";
-        if (height >= 34) el.querySelector("time").textContent = hm(st) + "–" + hm(en);
-        el.querySelector("b").textContent = m.title;
-        if (NOTES[m.id]) { var nt = document.createElement("span"); nt.className = height >= 58 ? "nt" : "nt dot"; nt.textContent = height >= 58 ? "Notes" : ""; nt.title = "Speaker notes"; el.appendChild(nt); }
-        if (joinable(m)) { var jb = document.createElement("button"); jb.type = "button"; jb.className = "jn" + (height < 58 ? " sm" : ""); jb.textContent = "Join";
-          jb.onclick = (function(mm){ return function(ev){ ev.stopPropagation(); join(mm); }; })(m); el.appendChild(jb); el.style.paddingRight = "52px"; }
-        el.onclick = evClick(m);
-        col.appendChild(el);
-      });
-      if (sameDay(dd, now)) { var nl = document.createElement("div"); nl.className = "wg-now"; nl.style.top = (((now - d0) / 60000) / 60 - first) * H + 5 + "px"; col.appendChild(nl); }
-    });
-    var body = box.querySelector(".wg-body");
-    var anchor = sameDay(monday(now), weekStart) ? now.getHours() - 1 : 8;
-    body.scrollTop = Math.max(0, (anchor - first) * H);
-  }
-  function drawWeek(){
-    var d = calData[ymd(weekStart) + "/7"], end = addDays(weekStart, 6), now = new Date();
-    var span = weekStart.getMonth() === end.getMonth() ? weekStart.getDate() + "–" + end.getDate() + " " + MONTHS[end.getMonth()]
-             : weekStart.getDate() + " " + MONTHS[weekStart.getMonth()] + " – " + end.getDate() + " " + MONTHS[end.getMonth()];
-    var thisWeek = sameDay(weekStart, monday(now));
-    $("weekTitle").innerHTML = ""; $("weekTitle").appendChild(document.createTextNode(thisWeek ? "This week" : "Week " + isoWeek(weekStart)));
-    var sm = document.createElement("small"); sm.textContent = (thisWeek ? "Week " + isoWeek(weekStart) + ", " : "") + span; $("weekTitle").appendChild(sm);
-    $("weekThis").hidden = thisWeek;
-    tagFor($("weekTag"), d);
-    drawWeekGrid(d);
-    var grid = $("weekGrid"); grid.innerHTML = "";
-    for (var i = 0; i < 7; i++) {
-      var day = addDays(weekStart, i), col = document.createElement("div");
-      col.className = "wday" + (sameDay(day, now) ? " today" : "") + (i > 4 ? " weekend" : "");
-      col.innerHTML = "<header><b></b><span></span></header>";
-      col.querySelector("b").textContent = DAYS[day.getDay()].slice(0, 3);
-      col.querySelector("span").textContent = day.getDate();
-      var items = d ? d.items.filter(function(m){ return onDay(m, day); }).sort(function(a, b){ return (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start.localeCompare(b.start); }) : [];
-      items.forEach(function(m){
-        var c = document.createElement("button"); c.type = "button";
-        c.className = "wev" + (m.allDay ? " allday" : new Date(m.end) < now ? " past" : "");
-        c.innerHTML = "<time></time><b></b><small></small>";
-        c.querySelector("time").textContent = m.allDay ? "All day" : hm(new Date(m.start)) + "–" + hm(new Date(m.end));
-        c.querySelector("b").textContent = m.title;
-        c.querySelector("small").textContent = m.who || "";
-        c.onclick = evClick(m);
-        col.appendChild(c);
-      });
-      if (!items.length) { var n = document.createElement("div"); n.className = "wnone"; n.textContent = !d ? "…" : (d.source === "none" || d.source === "signin") ? "" : "Nothing booked"; col.appendChild(n); }
-      col.addEventListener("dblclick", (function(dd){ return function(){ dayDate = dd; setView("day"); }; })(day));
-      grid.appendChild(col);
-    }
-  }
-
-  var NOTES = {}, notesReady = false;
-  function loadNotes(){
-    return api("/api/notes", undefined, undefined, true).then(function(d){
-      if (!d || !d.ok) return;
-      NOTES = d.notes || {}; notesReady = !!d.ready;
-      if (view === "now") renderIdle(); else if (calData[calKey()]) drawCal(false);
-    }).catch(function(){});
-  }
-  function notesSection(m, focus){
-    var box = $("evNotes"), real = m.id && !m.demo && !m.allDay;
-    box.hidden = !real;
-    if (!real) return;
-    var have = NOTES[m.id];
-    $("evNotesHave").hidden = !have;
-    $("evNotesMake").hidden = !!have || !notesReady;
-    $("evNotesOff").hidden = !!have || notesReady;
-    if (have) $("evNotesOpen").href = have.url;
-    $("evNotesMsg").textContent = have ? "Saved in Google Docs, in the Putte speaker notes folder."
-      : notesReady ? "Claude drafts them from the invite and your points, and saves them to Google Docs."
-      : "Connect Google Docs in Settings to keep speaker notes. The Claude key comes from putte.env.";
-    $("evPoints").value = "";
-    $("evNotesGo").disabled = false; $("evNotesGo").textContent = "Write speaker notes";
-    $("evNotesAgain").onclick = function(){ $("evNotesHave").hidden = true; $("evNotesMake").hidden = false; $("evPoints").focus(); };
-    $("evNotesSetup").onclick = function(){ $("evDlg").close(); openSettings(); };
-    $("evNotesGo").onclick = function(){
-      var b = $("evNotesGo"); b.disabled = true; b.textContent = "Writing…";
-      $("evNotesMsg").textContent = "Claude is writing your speaker notes. It takes about half a minute.";
-      api("/api/notes", { id: m.id, points: $("evPoints").value.trim() }).then(function(d){
-        b.disabled = false; b.textContent = "Write speaker notes";
-        if (!d || !d.ok) { $("evNotesMsg").textContent = d && d.error ? d.error.message + " " + (d.error.hint || "") : "That didn't work. Try again."; return; }
-        NOTES[m.id] = { url: d.url };
-        toast("Speaker notes saved to Google Docs");
-        notesSection(m); loadNotes();
-      }, function(){ b.disabled = false; b.textContent = "Write speaker notes"; });
-    };
-    if (focus && !have && notesReady) setTimeout(function(){ $("evPoints").focus(); }, 200);
-  }
-  function showEvent(m, focusNotes){
-    $("evTitle").textContent = m.title;
-    var st = new Date(m.start), en = new Date(m.end);
-    $("evWhen").textContent = m.allDay ? "All day" : DAYS[st.getDay()] + " " + st.getDate() + " " + MONTHS[st.getMonth()] + ", " + hm(st) + "–" + hm(en);
-    $("evWho").textContent = m.who || "";
-    var j = $("evJoin");
-    j.hidden = !joinable(m);
-    j.onclick = function(){ $("evDlg").close(); join(m); };
-    if (!joinable(m) && !m.allDay && new Date(m.end) > new Date() && !m.joinUrl) $("evWho").textContent = (m.who ? m.who + ". " : "") + "No Teams link on this meeting.";
-    notesSection(m, focusNotes);
-    $("evDlg").showModal();
-  }
-  $("evClose").addEventListener("click", function(){ $("evDlg").close(); });
-
-  $("dayPrev").addEventListener("click", function(){ dayDate = addDays(dayDate, -1); loadCal(true); });
-  $("dayNext").addEventListener("click", function(){ dayDate = addDays(dayDate, 1); loadCal(true); });
-  $("dayToday").addEventListener("click", function(){ dayDate = midnight(new Date()); loadCal(true); });
-  $("weekPrev").addEventListener("click", function(){ weekStart = addDays(weekStart, -7); loadCal(true); });
-  $("weekNext").addEventListener("click", function(){ weekStart = addDays(weekStart, 7); loadCal(true); });
-  $("weekThis").addEventListener("click", function(){ weekStart = monday(new Date()); loadCal(true); });
-  // swipe left/right on a phone or tablet moves a day or a week
-  (function(){
-    var x0 = null, y0 = 0;
-    ["timeline", "weekGrid"].forEach(function(id){
-      var el = $(id);
-      el.addEventListener("touchstart", function(e){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-      el.addEventListener("touchend", function(e){
-        if (x0 === null) return;
-        var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-        if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
-        if (id === "weekGrid" && el.scrollWidth > el.clientWidth + 4) return;  // the week is scrolling sideways
-        $(id === "timeline" ? (dx < 0 ? "dayNext" : "dayPrev") : (dx < 0 ? "weekNext" : "weekPrev")).click();
-      }, { passive: true });
-    });
-  })();
-  // keep the now-line moving
-  setInterval(function(){ if (view === "day" && sameDay(dayDate, new Date()) && !settingsOpen) drawDay(false); }, 60000);
-
-  /* ---------- settings (kastrup.env) ---------- */
-  var SET = null, dirty = {}, msTimer = null;
-  var fields = Array.prototype.slice.call(document.querySelectorAll("#settings [data-k]"));
-  function fieldVal(el){ return el.classList.contains("switch") ? (el.getAttribute("aria-checked") === "true" ? "1" : "") : el.value.trim(); }
-  function markDirty(el){
-    var k = el.dataset.k, v = fieldVal(el), was = (SET && SET.values[k]) ? SET.values[k].value : "";
-    if (v === was) delete dirty[k]; else dirty[k] = v;
-    $("saveBtn").disabled = !Object.keys(dirty).length;
-    $("saveNote").textContent = Object.keys(dirty).length ? "Unsaved changes" : "Saved to kastrup.env";
-  }
-  fields.forEach(function(el){
-    if (el.classList.contains("switch")) el.addEventListener("click", function(){ el.setAttribute("aria-checked", el.getAttribute("aria-checked") !== "true"); markDirty(el); });
-    else el.addEventListener("input", function(){ markDirty(el); });
-  });
-  /* app-button picker (Android-Auto style): tick known apps, add custom Name|command rows */
-  var KNOWN_APPS = [ ["Notepad","notepad.exe"], ["Calculator","calc.exe"], ["Snipping Tool","snippingtool.exe"], ["Paint","mspaint.exe"], ["File Explorer","explorer.exe"], ["Task Manager","taskmgr.exe"], ["Command Prompt","cmd.exe"], ["PowerShell","powershell.exe"], ["Windows Terminal","wt.exe"], ["Edge","start msedge"], ["Chrome","start chrome"], ["Outlook","start outlook"], ["Microsoft Teams","start ms-teams:"], ["Spotify","start spotify"] ];
-  function parseApps(v){ var out = []; String(v || "").split(";").forEach(function(p){ p = p.trim(); if (!p || p.indexOf("|") < 0) return; var i = p.indexOf("|"); out.push([p.slice(0, i).trim(), p.slice(i + 1).trim()]); }); return out; }
-  function appKey(n, c){ return (n + "|" + c).toLowerCase(); }
-  function customAppRow(name, cmd){
-    var row = document.createElement("div"); row.className = "appcustom";
-    var ni = document.createElement("input"); ni.className = "mono"; ni.placeholder = "Name"; ni.value = name || "";
-    var ci = document.createElement("input"); ci.className = "mono"; ci.placeholder = "command, e.g. notepad.exe"; ci.value = cmd || "";
-    var del = document.createElement("button"); del.type = "button"; del.className = "ghost small"; del.textContent = "\u2715"; del.setAttribute("aria-label", "Remove");
-    del.addEventListener("click", function(){ row.remove(); syncAppsPicker(); });
-    ni.addEventListener("input", syncAppsPicker); ci.addEventListener("input", syncAppsPicker);
-    row.appendChild(ni); row.appendChild(ci); row.appendChild(del);
-    return row;
-  }
-  function syncAppsPicker(){
-    var parts = [];
-    Array.prototype.forEach.call(document.querySelectorAll("#appsPicker input[type=checkbox]"), function(cb){ if (cb.checked) parts.push(cb.dataset.app); });
-    Array.prototype.forEach.call(document.querySelectorAll("#appsPicker .appcustom"), function(row){
-      var ni = row.children[0], ci = row.children[1];
-      if (ni.value.trim() && ci.value.trim()) parts.push(ni.value.trim() + "|" + ci.value.trim());
-    });
-    var h = $("appsHidden"); h.value = parts.join("; ");
-    markDirty(h);
-  }
-  function renderAppsPicker(){
-    var picker = $("appsPicker"); if (!picker) return;
-    var cur = parseApps($("appsHidden").value);
-    picker.innerHTML = "";
-    KNOWN_APPS.forEach(function(ka){
-      var key = appKey(ka[0], ka[1]);
-      var on = cur.some(function(c){ return appKey(c[0], c[1]) === key; });
-      var l = document.createElement("label"); l.className = "appopt";
-      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = on; cb.dataset.app = ka[0] + "|" + ka[1];
-      cb.addEventListener("change", syncAppsPicker);
-      l.appendChild(cb); l.appendChild(document.createTextNode(ka[0]));
-      picker.appendChild(l);
-    });
-    cur.forEach(function(c){
-      if (KNOWN_APPS.some(function(ka){ return appKey(ka[0], ka[1]) === appKey(c[0], c[1]); })) return;
-      picker.appendChild(customAppRow(c[0], c[1]));
-    });
-  }
-  $("appsAdd").addEventListener("click", function(){ $("appsPicker").appendChild(customAppRow("", "")); syncAppsPicker(); });
-  var gTimer = null;
-  function renderGoogle(g, agent){
-    if (!g) return;
-    var st = $("gStatus"), p = g.pending;
-    st.className = "status" + (g.connected ? " good" : p && !p.error ? " wait" : "");
-    st.querySelector("span").textContent = g.connected
-      ? "Connected" + (g.email ? " as " + g.email : "") + ". Speaker notes go to the Putte speaker notes folder in your Drive." + (agent === false ? " Add ANTHROPIC_API_KEY to putte.env for the notes agent." : "")
-      : p && !p.error ? "Waiting for you to connect…"
-      : g.set ? "Not connected. Tap Connect." : "Add a Google client to keep speaker notes in Google Docs.";
-    $("gCode").hidden = !p;
-    if (p) { $("gCodeVal").textContent = p.code; $("gUrl").href = p.url; $("gUrl").textContent = p.url.replace(/^https?:\/\/(www\.)?/, "");
-      $("gCodeNote").textContent = p.error || "This page updates when you're connected."; }
-    $("gConnect").textContent = g.connected ? "Connect again" : p ? "New code" : "Connect";
-    $("gDisconnect").hidden = !g.connected;
-    clearTimeout(gTimer);
-    if (settingsOpen && p && !p.error) gTimer = setTimeout(gPoll, 2500);
-    if (g.connected && !p) loadNotes();
-  }
-  function gPoll(){ return api("/api/google", undefined, undefined, true).then(function(g){ if (g && g.set !== undefined) renderGoogle(g); }).catch(function(){}); }
-  $("gConnect").addEventListener("click", function(){
-    saveSettings().then(function(ok){ if (!ok) return; api("/api/google/connect", {}).then(function(d){ if (d && d.ok) gPoll(); }).catch(function(){}); });
-  });
-  $("gDisconnect").addEventListener("click", function(){ api("/api/google/disconnect", {}).then(gPoll).catch(function(){}); });
-  $("gShow").addEventListener("click", function(){ var i = document.querySelector('[data-k="GOOGLE_CLIENT_SECRET"]'), show = i.type === "password"; i.type = show ? "text" : "password"; this.textContent = show ? "Hide" : "Show"; });
-  function renderRelay(r){
-    $("tabletCard").hidden = !r;
-    if (!r) return;
-    var st = $("relayStatus");
-    st.className = "status" + (r.connected ? " good" : r.searching ? " wait" : "");
-    st.querySelector("span").textContent = r.connected ? "Connected to the Putte bar" + (r.room ? " in " + r.room : "") + "."
-      : r.searching ? "Looking for the Putte bar on the Wi-Fi…" : "Not connected to a Putte bar.";
-    if (document.activeElement !== $("barAddr")) $("barAddr").value = r.bar || "";
-    var bs = $("backupStatus"), b = r.backup;
-    bs.className = "status" + (b ? " good" : "");
-    bs.querySelector("span").textContent = b ? "This tablet keeps a copy of the bar's settings" + (b.room ? " for " + b.room : "") + (b.saved ? " (saved " + new Date(b.saved * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ")." : ".")
-      : "No settings saved on this tablet yet. They're saved here each time you open Settings.";
-    $("backupRestore").hidden = !b;
-  }
-  function restoreSettings(){
-    toast("Putting the saved settings back on the bar…");
-    return api("/api/console/restore", {}).then(function(d){
-      if (d && d.ok !== false) { toast("Settings restored"); if (d.settings) fillSettings(d.settings); if (d.relay) renderRelay(d.relay); loadMeetings && loadMeetings(); }
-    }).catch(function(){});
-  }
-  $("backupRestore").addEventListener("click", restoreSettings);
-  var restoreOffered = false;
-  function offerRestore(d){
-    if (restoreOffered || !d || !d.relay || !d.relay.backup || !d.relay.backup.calendar || (d.ics && d.ics.set)) return;
-    restoreOffered = true;
-    showError({ code: "restore", message: "This Putte bar is new or reinstalled.", hint: "Put back the settings saved on this tablet" + (d.relay.backup.room ? " for " + d.relay.backup.room : "") + ": calendar link, room name and keys." },
-              { banner: true, action: ["Restore", restoreSettings] });
-  }
-  /* on the tablet: read the bar's settings once at start, so the copy stays fresh and a new bar is noticed */
-  setTimeout(function(){ api("/api/settings", undefined, undefined, true).then(function(d){ if (d && d.values) offerRestore(d); }).catch(function(){}); }, 2500);
-  $("barUse").addEventListener("click", function(){ var a = $("barAddr").value.trim(); if (a) setBarAddress(a).then(function(ok){ if (ok) api("/api/console", undefined, undefined, true).then(renderRelay); }); });
-  $("barFind").addEventListener("click", function(){
-    toast("Searching the Wi-Fi for the Putte bar…");
-    api("/api/console/find", {}, undefined, true).then(function(d){ renderRelay(d && d.bar !== undefined ? d : d && d.relay); if (d && d.ok) toast("Found the Putte bar"); }).catch(function(){ api("/api/console", undefined, undefined, true).then(renderRelay).catch(function(){}); });
-  });
-  function fillSettings(d){
-    SET = d; dirty = {};
-    fields.forEach(function(el){
-      var e = d.values[el.dataset.k] || { value: "", source: "default" };
-      if (el.classList.contains("switch")) el.setAttribute("aria-checked", e.value === "1");
-      else el.value = e.value;
-      var box = el.closest(".fld"), note = box.querySelector("small.src");
-      if (e.source === "putte.env") {
-        if (!note) { note = document.createElement("small"); note.className = "src"; box.appendChild(note); }
-        note.textContent = "From putte.env. Saving here puts it in kastrup.env.";
-      } else if (note) note.remove();
-    });
-    $("tvCard").hidden = d.mode !== "bar";
-    renderRelay(d.relay);
-    offerRestore(d);
-    renderGoogle(d.google, d.notesAgent);
-    var ic = $("icsStatus"), icsd = d.ics || {};
-    ic.className = "status" + (icsd.ok ? " good" : icsd.set && icsd.error ? " wait" : "");
-    ic.querySelector("span").textContent = !icsd.set ? "Not set. Paste your Outlook calendar link to see your meetings here."
-      : icsd.ok ? "Connected. Your meetings show in Now, Day and Week" + (icsd.updated ? " (read " + hm(new Date(icsd.updated * 1000)) + ")." : ".")
-      : icsd.error ? icsd.error + " Check the link, then Save again." : "Saved. Putte reads it in a moment.";
-    if (d.calendar === "m365") ic.querySelector("span").textContent += " Microsoft 365 sign-in is used first.";
-    var v = $("voiceStatus");
-    v.className = "status" + (d.voice.set ? " good" : "");
-    v.querySelector("span").textContent = d.voice.set ? "Voice is on. The ElevenLabs key comes from " + d.voice.source + "." : "Add ELEVENLABS_API_KEY to putte.env to talk to Putte through the ring.";
-    if (d.background) { BG = d.background; applyBg(); renderBgCard(d.background); }
-    renderSpSettings(d.spotify);
-    $("abVer").textContent = d.version;
-    $("abMode").textContent = d.mode === "tablet" ? "Everything on this tablet" : "Putte bar by the TV";
-    $("abFile").textContent = d.file; $("abLog").textContent = d.log;
-    $("saveBtn").disabled = true; $("saveNote").textContent = "Saved to kastrup.env";
-    renderAppsPicker();
-  }
-  function renderMs(m){
-    var st = $("msStatus"), p = m.pending;
-    st.className = "status" + (m.signedIn ? " good" : p ? " wait" : "");
-    st.querySelector("span").textContent = m.signedIn ? "Signed in" + (m.account ? " as " + m.account : "") + ". Your meetings show on the console."
-      : p && !p.error ? "Waiting for you to sign in…" : "Not connected. Meetings open in the Teams app; an app ID approved for your Microsoft 365 adds them to Putte's calendar.";
-    $("msCode").hidden = !p;
-    if (p) {
-      $("msCodeVal").textContent = p.code; $("msUrl").href = p.url; $("msUrl").textContent = p.url.replace(/^https?:\/\//, "");
-      $("msCodeNote").textContent = p.error ? p.error : "This page updates when you're signed in.";
-    }
-    $("msSignIn").textContent = m.signedIn ? "Sign in again" : p ? "New code" : "Sign in";
-    $("msSignOut").hidden = !m.signedIn;
-    clearTimeout(msTimer);
-    if (settingsOpen && p && !p.error) msTimer = setTimeout(msPoll, 2500);
-    if (m.signedIn && !p) { clearAlert("ms365"); loadMeetings(); calData = {}; }
-  }
-  function msPoll(){ return api("/api/ms365", undefined, undefined, true).then(function(d){ if (d && d.signedIn !== undefined) renderMs(d); }).catch(function(){}); }
-  function renderProblems(list){
-    var ul = $("problems"); ul.innerHTML = "";
-    if (!list || !list.length) { ul.innerHTML = '<li class="none">Nothing has gone wrong. Problems show here when they happen.</li>'; return; }
-    list.slice(0, 15).forEach(function(p){
-      var li = document.createElement("li");
-      li.innerHTML = "<b></b><span></span><small></small>";
-      li.querySelector("b").textContent = p.message;
-      li.querySelector("span").textContent = p.hint || "";
-      li.querySelector("small").textContent = hm(new Date(p.at * 1000)) + "  ·  Ref " + p.id + (p.where ? "  ·  " + p.where : "");
-      ul.appendChild(li);
-    });
-  }
-  function loadProblems(){ return api("/api/errors", undefined, undefined, true).then(function(d){ if (d && d.ok) renderProblems(d.errors); }).catch(function(){}); }
-  $("problemsClear").addEventListener("click", function(){ api("/api/errors/clear", {}).then(function(){ renderProblems([]); }).catch(function(){}); });
-  function openSettings(section){
-    settingsOpen = true; render();
-    try { if (location.pathname !== "/settings") history.replaceState(null, "", "#settings"); } catch (e) {}
-    window.scrollTo(0, 0);
-    api("/api/settings").then(function(d){ if (d && d.values) fillSettings(d); }).catch(function(){});
-    msPoll(); loadProblems();
-    if (section === "problems") setTimeout(function(){ $("problemsCard").scrollIntoView({ behavior: "smooth", block: "center" }); }, 250);
-  }
-  function restartPutte(){
-    var port = SET && SET.values.KASTRUP_PORT ? SET.values.KASTRUP_PORT.value : "";
-    api("/api/restart", {}).catch(function(){});
-    toast("Restarting Putte…");
-    $("restartBtn").className = "ghost";
-    if (port && location.port && port !== location.port) setTimeout(function(){ location.port = port; }, 4000);
-  }
-  function closeSettings(){
-    if (Object.keys(dirty).length && !confirm("Leave without saving your changes?")) return false;
-    settingsOpen = false; dirty = {}; clearTimeout(msTimer); render();
-    try { history.replaceState(null, "", location.pathname === "/settings" ? "/" : location.pathname); } catch (e) {} if (view === "now") renderIdle(); else loadCal(false); return true;
-  }
-  function saveSettings(){
-    if (!Object.keys(dirty).length) return Promise.resolve(true);
-    $("saveBtn").disabled = true;
-    var sent = dirty;
-    return api("/api/settings", { values: sent }).then(function(d){
-      if (!d || !d.ok) { $("saveBtn").disabled = false; return false; }
-      if (sent.KASTRUP_PIN !== undefined) { pin = sent.KASTRUP_PIN; try { localStorage.setItem("kastrup-pin", pin); } catch (e) {} }
-      fillSettings(d.settings);
-      if (d.restart && d.restart.length) { toast("Saved. Restart Putte to use the new " + d.restart.join(" and ").toLowerCase()); $("restartBtn").className = "join small"; }
-      else toast(sent.KASTRUP_ICS_URL !== undefined ? "Saved. Reading your calendar…" : "Saved");
-      loadMeetings(); loadApps(); calData = {};
-      if (sent.KASTRUP_ICS_URL !== undefined) setTimeout(function(){ api("/api/settings", undefined, undefined, true).then(function(x){ if (x && x.values && !Object.keys(dirty).length) fillSettings(x); }).catch(function(){}); }, 2500);
-      return true;
-    }, function(){ $("saveBtn").disabled = false; return false; });
-  }
-  $("gearBtn").addEventListener("click", function(){ openSettings(); });
-  $("setDone").addEventListener("click", closeSettings);
-  $("saveBtn").addEventListener("click", saveSettings);
-  $("pinShow").addEventListener("click", function(){
-    var i = document.querySelector('[data-k="KASTRUP_PIN"]'), show = i.type === "password";
-    i.type = show ? "text" : "password"; this.textContent = show ? "Hide" : "Show";
-  });
-  $("msSignIn").addEventListener("click", function(){
-    saveSettings().then(function(ok){
-      if (!ok) return;
-      api("/api/ms365/signin", {}).then(function(d){ if (d.ok) msPoll(); }).catch(function(){});
-    });
-  });
-  $("msSignOut").addEventListener("click", function(){ api("/api/ms365/signout", {}).then(msPoll).catch(function(){}); });
-  $("restartBtn").addEventListener("click", restartPutte);
-  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && settingsOpen) closeSettings(); });
-  if ("serviceWorker" in navigator && window.isSecureContext) { navigator.serviceWorker.register("/sw.js").catch(function(){}); }
-  poll(); loadMeetings(); loadNotes(); loadNews(); loadApps(); loadVideo(); tick();
-  if (location.pathname === "/settings" || location.hash === "#settings") setTimeout(function(){ openSettings(); }, 300);
-
-
-
-  /* ---------- Spotify mini player ---------- */
-  var SP = null, spBusy = false;
-  var PLAY = '<path d="M8 5l11 7-11 7z"/>', PAUSE = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>';
-  function renderSp(d){
-    if (!d) return;
-    SP = d;
-    var card = $("spCard");
-    card.hidden = false;
-    $("spConnect").hidden = !!d.connected;
-    ["spPrev", "spPlay", "spNext"].forEach(function(id){ $(id).disabled = !d.connected || spBusy; });
-    if (!d.connected) { $("spTitle").textContent = "Spotify"; $("spArtist").textContent = "Not connected yet"; $("spDev").textContent = ""; $("spArt").style.backgroundImage = ""; $("spProg").style.width = "0"; return; }
-    $("spTitle").textContent = d.active ? d.title : "Nothing playing";
-    $("spArtist").textContent = d.active ? d.artist : (d.error || "Start Spotify on a speaker or your phone");
-    $("spDev").textContent = d.device ? "On " + d.device : "";
-    $("spArt").style.backgroundImage = d.art ? 'url("' + d.art + '")' : "";
-    $("spPlayIcon").innerHTML = d.playing ? PAUSE : PLAY;
-    $("spPlay").setAttribute("aria-label", d.playing ? "Pause" : "Play");
-    $("spProg").style.width = d.duration ? Math.min(100, 100 * d.progress / d.duration) + "%" : "0";
-  }
-  function loadSp(){ if (settingsOpen || (S.phase && S.phase !== "idle")) return; api("/api/spotify", undefined, undefined, true).then(renderSp).catch(function(){}); }
-  function spAct(a){
-    if (spBusy) return; spBusy = true; renderSp(SP);
-    api("/api/spotify", { action: a }).then(function(d){ spBusy = false; if (d && d.spotify) renderSp(d.spotify); else loadSp(); }).catch(function(){ spBusy = false; loadSp(); });
-  }
-  $("spPrev").addEventListener("click", function(){ spAct("prev"); });
-  $("spPlay").addEventListener("click", function(){ spAct("toggle"); });
-  $("spNext").addEventListener("click", function(){ spAct("next"); });
-  function spConnect(){
-    if (SP && !SP.connected && SP.set === false) { openSettings(); toast("Add the Spotify client ID and secret, Save, then Connect."); return; }
-    toast("Spotify's sign-in is open on the TV. Sign in there with the keyboard.");
-    api("/api/spotify/connect", {}).then(function(){ var n = 0, t = setInterval(function(){
-      api("/api/spotify", undefined, undefined, true).then(function(d){ if ((d && d.connected) || ++n > 120) { clearInterval(t); renderSp(d); if (d && d.connected) toast("Spotify is connected"); if (settingsOpen) api("/api/settings").then(function(x){ if (x && x.values) fillSettings(x); }); } });
-    }, 3000); }).catch(function(){});
-  }
-  $("spConnect").addEventListener("click", spConnect);
-  $("spSignIn").addEventListener("click", spConnect);
-  $("spSignOut").addEventListener("click", function(){ api("/api/spotify/disconnect", {}).then(function(){ toast("Spotify disconnected"); loadSp(); api("/api/settings").then(function(x){ if (x && x.values) fillSettings(x); }); }); });
-  function renderSpSettings(st){
-    if (!st) return;
-    var e = $("spStatus");
-    e.className = "status" + (st.connected ? " good" : st.pending ? " wait" : "");
-    e.querySelector("span").textContent = st.connected ? "Connected. The player on the first page controls your Spotify."
-      : st.pending ? (st.pending.error || "Waiting for you to sign in on the TV…")
-      : st.set ? "Not connected yet. Tap Connect." : "Add the client ID and secret, Save, then Connect.";
-    $("spSignOut").hidden = !st.connected; $("spSignIn").hidden = !!st.connected;
-  }
-  loadSp();
-  setInterval(loadSp, 5000);
-  /* ---------- video on the TV: the TV page embeds the latest Reuters video by itself (tv.html + /api/video) ---------- */
-  /* ---------- background: Unsplash photo for the time of day ---------- */
-  /* Putte's own Unsplash picks: shown straight away, and whenever the Lenovo has no photo of its own */
-  var PICKS = {
-    dawn:  { url: "https://images.unsplash.com/photo-1741776996525-380ddefca96f?w=1920&q=80&fm=jpg&fit=max", photographer: "William A Andersson", photographer_url: "https://unsplash.com/photos/ZDjZ8G5iYRs?utm_source=kastrup&utm_medium=referral", pick: true },
-    day:   { url: "https://images.unsplash.com/photo-1676930437582-e9f51443eb75?w=1920&q=80&fm=jpg&fit=max", photographer: "Casper van Battum", photographer_url: "https://unsplash.com/photos/bayK1sF0VMA?utm_source=kastrup&utm_medium=referral", pick: true },
-    dusk:  { url: "https://images.unsplash.com/photo-1722711236680-f132483147fa?w=1920&q=80&fm=jpg&fit=max", photographer: "Johan Sch\u00f6ld Ek", photographer_url: "https://unsplash.com/photos/015DDIjmZ1c?utm_source=kastrup&utm_medium=referral", pick: true },
-    night: { url: "https://images.unsplash.com/photo-1526644253653-a411eaafdfe6?w=1920&q=80&fm=jpg&fit=max", photographer: "David Becker", photographer_url: "https://unsplash.com/photos/58X3XfxxevU?utm_source=kastrup&utm_medium=referral", pick: true }
-  };
-  var BG = null, bgShown = "", bgFront = "bgA";
-  function bgSceneNow(){ var h = new Date().getHours(); return h >= 5 && h < 9 ? "dawn" : h >= 9 && h < 17 ? "day" : h >= 17 && h < 21 ? "dusk" : "night"; }
-  function applyBg(){
-    var sc = bgSceneNow(), ph = (BG && BG.scenes && BG.scenes[sc]) || PICKS[sc], cr = $("bgCredit"), box = document.querySelector(".scene");
-    if (!ph) { box.classList.remove("photo-on"); $("bgA").classList.remove("on"); $("bgB").classList.remove("on"); cr.hidden = true; bgShown = ""; return; }
-    if (bgShown === ph.url) return;
-    var img = new Image();
-    img.onload = function(){
-      var back = bgFront === "bgA" ? "bgB" : "bgA";
-      $(back).style.backgroundImage = 'url("' + ph.url + '")';
-      $(back).classList.add("on"); $(bgFront).classList.remove("on"); bgFront = back;
-      box.classList.add("photo-on"); bgShown = ph.url;
-      cr.innerHTML = "";
-      if (ph.photographer && !ph.own) {
-        var a = document.createElement("a"), u = document.createElement("a");
-        a.href = ph.photographer_url || "https://unsplash.com"; a.target = "_blank"; a.rel = "noopener"; a.textContent = ph.photographer;
-        u.href = "https://unsplash.com/?utm_source=kastrup&utm_medium=referral"; u.target = "_blank"; u.rel = "noopener"; u.textContent = "Unsplash";
-        cr.appendChild(document.createTextNode("Photo: ")); cr.appendChild(a); cr.appendChild(document.createTextNode(" on ")); cr.appendChild(u);
-        cr.hidden = false;
-      } else cr.hidden = true;
-    };
-    img.onerror = function(){ bgShown = ""; };
-    img.src = ph.url;
-  }
-  function renderBgCard(b){
-    if (!b) return;
-    var st = $("bgStatus"), n = Object.keys(b.scenes || {}).length, t = $("bgThumbs"), now = bgSceneNow();
-    st.className = "status good";
-    st.querySelector("span").textContent = !b.key ? "Putte's own Unsplash photos. Add the access key for new ones every couple of days."
-      : b.error && !n ? b.error + " Putte's own photos show meanwhile." : n ? "Unsplash photo for each time of day. They change every couple of days." : "Fetching new photos from Unsplash…";
-    t.innerHTML = "";
-    ["dawn", "day", "dusk", "night"].forEach(function(sc){
-      var f = document.createElement("figure"), i = document.createElement("i"), c = document.createElement("figcaption"), ph = (b.scenes || {})[sc] || PICKS[sc];
-      if (sc === now) f.className = "now";
-      if (ph) i.style.backgroundImage = 'url("' + ph.url + '")';
-      c.textContent = sc; if (ph && ph.photographer) c.title = ph.photographer;
-      f.appendChild(i); f.appendChild(c); t.appendChild(f);
-    });
-    $("bgNew").hidden = !b.key;
-  }
-  function loadBg(){
-    return api("/api/background", undefined, undefined, true).then(function(d){ if (d && d.ok) { BG = d; applyBg(); renderBgCard(d); } }).catch(function(){});
-  }
-  $("bgShow").addEventListener("click", function(){ var i = document.querySelector('[data-k="UNSPLASH_ACCESS_KEY"]'), show = i.type === "password"; i.type = show ? "text" : "password"; this.textContent = show ? "Hide" : "Show"; });
-  $("bgNew").addEventListener("click", function(){
-    var b = this; b.disabled = true; toast("Fetching new photos from Unsplash…");
-    api("/api/background/refresh", {}).then(function(d){ b.disabled = false; if (d && d.background) { BG = d.background; applyBg(); renderBgCard(d.background); if (!d.background.error) toast("New photos are in"); else toast(d.background.error); } }).catch(function(){ b.disabled = false; });
-  });
-  applyBg();
-  loadBg();
-  setInterval(loadBg, 10 * 60000);
-  setInterval(applyBg, 60000);
-  setInterval(loadNotes, 60000);
-  setInterval(tick, 1000);
-  setInterval(poll, 1500);
-  setInterval(loadMeetings, 60000);
+/* ---------- start ---------- */
+loadNews(); loadMeetings(); loadVideo(); loadApps();
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden) { loadNews(); loadMeetings(); loadVideo(); }
+});
 })();
 </script>
 </body>
