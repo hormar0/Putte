@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0A1B39">
 <title>Putte</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +45,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .top{display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:12px}
 .tile{width:42px;height:42px;border-radius:12px;background:var(--navy2);border:1px solid var(--line);display:grid;place-items:center}
-.tile i{width:22px;height:22px;border-radius:50%;border:3px solid var(--copper);box-shadow:0 0 10px rgba(233,169,77,.45)}
+.tile img{width:30px;height:30px;border-radius:9px;display:block}
 .brand b{display:block;font:700 18px/1 var(--head);letter-spacing:.14em}
 .brand b span{color:var(--copper)}
 .brand small{display:block;margin-top:5px;font:600 10.5px/1 var(--head);letter-spacing:.28em;color:var(--gold)}
@@ -435,7 +435,7 @@ html.embed .app{padding-top:4px;max-width:none}
 
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="tile"><i></i></span><div><b>PUTTE<span>.</span></b><small>MEETING ROOM</small></div></div>
+    <div class="brand"><span class="tile"><img src="/favicon.svg" alt="Putte"></span><div><b>PUTTE<span>.</span></b><small>MEETING ROOM</small></div></div>
     <div class="roomname"><span id="roomName" style="display:inline;font:600 15px/1.2 var(--head);color:var(--text)">Mötesrummet</span><span id="roomDetail"></span></div>
     <div class="seg viewseg" id="viewSeg" role="group" aria-label="View">
       <button type="button" data-view="now" aria-pressed="true">Now</button>
@@ -491,6 +491,14 @@ html.embed .app{padding-top:4px;max-width:none}
       </section>
     </div>
     <aside class="col">
+      <section class="glass later" id="newsBox">
+        <div class="row"><h2>News</h2><button class="ghost small" id="newsMore" type="button">All news</button></div>
+        <ul class="news" id="newsMini"></ul>
+      </section>
+      <section class="glass later" id="appsBox" hidden>
+        <div class="row"><h2>Apps</h2></div>
+        <div class="quick" id="appsList"></div>
+      </section>
       <div class="glass ringcard">
         <button class="ring" id="askRing" aria-label="Hold to talk to Putte"></button>
         <p class="motto">Svara alltid.</p>
@@ -607,6 +615,7 @@ html.embed .app{padding-top:4px;max-width:none}
         <h2>Room</h2>
         <label class="fld"><span>Room name</span><input data-k="KASTRUP_ROOM_NAME" autocomplete="off"></label>
         <label class="fld"><span>Detail line</span><input data-k="KASTRUP_ROOM_DETAIL" placeholder="4 seats, TV in the room" autocomplete="off"></label>
+        <label class="fld"><span>App buttons (open apps on this PC)</span><input class="mono" data-k="KASTRUP_APPS" spellcheck="false" autocomplete="off" placeholder="Notepad|notepad.exe; Calculator|calc.exe"><small>Format: Name|command, buttons separated by ; — for example Notepad|notepad.exe; Snipping Tool|snippingtool.exe</small></label>
         <label class="fld"><span>Teams account</span><input class="mono" data-k="KASTRUP_TEAMS_ACCOUNT" type="email" spellcheck="false" autocomplete="off" placeholder="name@delaval.com"><small>Filled in for you when Teams asks you to sign in again. The password you type yourself.</small></label>
       </section>
       <section class="glass setcard" id="tabletCard" hidden>
@@ -963,7 +972,7 @@ html.embed .app{padding-top:4px;max-width:none}
     renderWatch();
     var tag = $("calTag"), tablet = S.mode === "tablet";
     $("openTeamsBtn").hidden = !tablet || noCalendar() || source === "m365" || source === "sample";
-    $("meetNow").hidden = !(source === "m365" || source === "sample");
+    $("meetNow").hidden = !(source === "m365" || source === "sample" || !TABLET());
     $("laterTitle").textContent = noCalendar() && !M.length ? "Join a meeting" : "Later today";
     if (noCalendar() && !M.length) {
       $("calTag").hidden = true;
@@ -981,7 +990,10 @@ html.embed .app{padding-top:4px;max-width:none}
     var now = new Date(), m = M[0];
     if (!m) {
       $("nextWhen").textContent = ""; $("nextTitle").textContent = "Nothing booked";
-      $("nextMeta").textContent = "Start one with Meet now."; $("joinNext").hidden = true;
+      $("nextMeta").textContent = calErr
+        ? ("Calendar link didn't answer: " + String((calErr.detail || calErr.message || calErr.code || "error")).slice(0, 90) + " It retries by itself — tap the card to retry now.")
+        : "Start one with Meet now.";
+      $("joinNext").hidden = true;
     } else {
       var st = new Date(m.start), en = new Date(m.end), diff = Math.round((st - now) / 60000);
       $("nextWhen").textContent = diff > 0 ? "Starts in " + (diff < 60 ? diff + " min" : Math.floor(diff/60) + " h " + (diff%60) + " min") : diff === 0 ? "Starting now" : "Started " + (-diff) + " min ago";
@@ -1043,11 +1055,11 @@ html.embed .app{padding-top:4px;max-width:none}
   }
 
   function poll(){ return api("/api/state", undefined, undefined, true).then(function(d){ if (d && d.phase) { S = d; render(); } }).catch(function(){}); }
-  var calStale = false, calUpdated = 0;
+  var calStale = false, calUpdated = 0, calErr = null;
   function loadMeetings(){
     return api("/api/meetings", undefined, undefined, true).then(function(d){
       if (!d || d.ok === false) return;
-      M = d.items || []; source = d.source; calStale = !!d.stale; calUpdated = d.updated || 0;
+      M = d.items || []; source = d.source; calStale = !!d.stale; calUpdated = d.updated || 0; calErr = d.error || null;
       if (d.error) showError(d.error, { retry: function(){ loadMeetings(); } }); else clearAlert("ms365");
       if (!S.phase || S.phase === "idle") renderIdle();
     }).catch(function(){});
@@ -1059,7 +1071,7 @@ html.embed .app{padding-top:4px;max-width:none}
     joinStartedAt = Date.now(); S.phase = "joining"; S.title = m.title; render(); act("/api/join", { id: m.id });
   }
   $("joinNext").addEventListener("click", function(e){ e.stopPropagation(); if (M[0]) join(M[0]); });
-  $("nextCard").addEventListener("click", function(){ var m = M[0]; if (m && joinable(m)) openInTeams(m); });
+  $("nextCard").addEventListener("click", function(){ var m = M[0]; if (m && joinable(m)) openInTeams(m); else if (calErr) loadMeetings(); });
   $("openTeamsBig").addEventListener("click", function(e){ e.stopPropagation(); openTeamsApp(); });
   $("openTeamsBtn").addEventListener("click", openTeamsApp);
   $("meetNow").addEventListener("click", function(){
@@ -1221,6 +1233,23 @@ html.embed .app{padding-top:4px;max-width:none}
 
   /* ---------- news ---------- */
   var newsTimer;
+  function loadApps(){
+    return api("/api/apps", undefined, undefined, true).then(function(d){
+      var box = $("appsBox"), list = $("appsList");
+      if (!box || !list) return;
+      list.innerHTML = "";
+      var apps = (d && d.apps) || [];
+      box.hidden = !apps.length;
+      apps.forEach(function(a){
+        var b = document.createElement("button");
+        b.className = "ghost"; b.type = "button"; b.textContent = a.name;
+        b.addEventListener("click", function(){
+          api("/api/launch", { id: a.id }).then(function(r){ toast("Opening " + (r && r.name ? r.name : a.name) + " on the bar PC…"); });
+        });
+        list.appendChild(b);
+      });
+    }).catch(function(){});
+  }
   function loadNews(){
     clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 300000);
     return api("/api/news", undefined, undefined, true).then(function(d){ if (d && d.feeds) renderNews(d.feeds); }).catch(function(){});
@@ -1240,10 +1269,25 @@ html.embed .app{padding-top:4px;max-width:none}
       if (!f.items || !f.items.length) ul.innerHTML = '<li class="wnone">' + (f.error ? 'Could not load right now.' : 'No headlines.') + '</li>';
       if (f.updated) upd = Math.max(upd, f.updated);
     });
+    var mini = $("newsMini");
+    if (mini) {
+      mini.innerHTML = "";
+      var all = [];
+      feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push(it); }); });
+      all.sort(function(a, b){ return (b.published || 0) - (a.published || 0); });
+      all.slice(0, 6).forEach(function(it){
+        var li = document.createElement("li"), a = document.createElement("a");
+        a.href = it.link; a.target = "_blank"; a.rel = "noopener";
+        var b = document.createElement("b"); b.textContent = it.title; a.appendChild(b);
+        li.appendChild(a); mini.appendChild(li);
+      });
+      if (!all.length) mini.innerHTML = '<li class="wnone">No headlines right now.</li>';
+    }
     var tag = $("newsTag");
     if (upd) { tag.hidden = false; tag.textContent = "As of " + hm(new Date(upd * 1000)); } else tag.hidden = true;
   }
   $("newsRefresh").addEventListener("click", function(){ loadNews(); });
+  $("newsMore").addEventListener("click", function(){ setView("news"); });
 
   function calKey(){ return view === "week" ? ymd(weekStart) + "/7" : ymd(dayDate) + "/1"; }
   function loadCal(fresh){
@@ -1685,7 +1729,7 @@ html.embed .app{padding-top:4px;max-width:none}
       fillSettings(d.settings);
       if (d.restart && d.restart.length) { toast("Saved. Restart Putte to use the new " + d.restart.join(" and ").toLowerCase()); $("restartBtn").className = "join small"; }
       else toast(sent.KASTRUP_ICS_URL !== undefined ? "Saved. Reading your calendar…" : "Saved");
-      loadMeetings(); calData = {};
+      loadMeetings(); loadApps(); calData = {};
       if (sent.KASTRUP_ICS_URL !== undefined) setTimeout(function(){ api("/api/settings", undefined, undefined, true).then(function(x){ if (x && x.values && !Object.keys(dirty).length) fillSettings(x); }).catch(function(){}); }, 2500);
       return true;
     }, function(){ $("saveBtn").disabled = false; return false; });
@@ -1707,7 +1751,7 @@ html.embed .app{padding-top:4px;max-width:none}
   $("restartBtn").addEventListener("click", restartPutte);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && settingsOpen) closeSettings(); });
   if ("serviceWorker" in navigator && window.isSecureContext) { navigator.serviceWorker.register("/sw.js").catch(function(){}); }
-  poll(); loadMeetings(); loadNotes(); tick();
+  poll(); loadMeetings(); loadNotes(); loadNews(); loadApps(); tick();
   if (location.pathname === "/settings" || location.hash === "#settings") setTimeout(function(){ openSettings(); }, 300);
 
 
