@@ -62,11 +62,10 @@ a.card:active{background:#1A3568}
 
 /* ---------- video box ---------- */
 .vsec{flex:1 1 auto;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.vlink{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;max-width:820px;max-height:34vh;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--text);text-align:center;padding:18px}
-.vlink:active{background:#1A3568}
-.vlink b{font-size:26px;font-weight:600}
-.vlink small{color:var(--muted)}
-.vlink .go{margin-top:6px;background:linear-gradient(180deg,var(--copper),#A85F2B);color:#fff;font-weight:700;border-radius:12px;padding:10px 26px}
+.vwrap{position:relative;width:100%;max-width:820px;aspect-ratio:16/9;max-height:34vh;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vtitle{margin:0 auto;max-width:820px;width:100%;color:var(--text);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtitle a{color:var(--amber)}
 
 /* ---------- bottom apps bar ---------- */
 .appsbar{flex:0 0 auto;margin:0 18px 12px;padding:10px 14px}
@@ -119,11 +118,8 @@ dialog h3{margin:0 0 12px;font-size:19px}
 
   <section class="glass vsec" aria-label="Reuters">
     <div class="rowhead"><h2>Reuters</h2><span class="tag">reuters.com</span></div>
-    <a class="vlink" href="https://www.reuters.com" target="_blank" rel="noopener">
-      <b>reuters.com</b>
-      <small>Tap to open Reuters' main page (news + videos)</small>
-      <span class="go">Open ↗</span>
-    </a>
+    <div class="vwrap"><iframe id="reutersFrame" title="Reuters main page" src="https://www.reuters.com" scrolling="yes"></iframe></div>
+    <p class="vtitle">Embedded reuters.com — if the frame stays blank, Reuters blocks embedding: <a href="https://www.reuters.com" target="_blank" rel="noopener">open reuters.com ↗</a></p>
   </section>
 </main>
 
