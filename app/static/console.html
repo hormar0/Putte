@@ -61,7 +61,15 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 h2{margin:0 0 12px;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em}
 
 /* idle view */
-.idle{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;min-height:0}
+.idle{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;min-height:0}
+#newsCol{order:-1}
+.appsbar{grid-column:1/-1}
+#newsCol .news{max-height:52vh;overflow-y:auto;padding-right:4px}
+.apppick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}
+.appopt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:10px}
+.appopt input{accent-color:var(--copper);width:16px;height:16px}
+.appcustom{display:flex;gap:8px;align-items:center;margin-top:8px}
+.appcustom input{flex:1;min-width:0}
 .col{display:flex;flex-direction:column;gap:16px;min-height:0}
 .next{flex:1;padding:30px 32px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;min-height:260px}
 .next .when{margin:0 0 10px;font:600 13px/1 var(--head);color:var(--amber)}
@@ -160,7 +168,7 @@ footer{text-align:center;padding:4px 0 2px;font:500 italic 16px/1 var(--serif);c
 
 [hidden]{display:none!important}
 
-@media (max-width:1080px){.idle{grid-template-columns:minmax(0,1fr) 300px}.controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1080px){.idle{grid-template-columns:1fr}.controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:860px){
   .app{padding:14px 14px 8px}
   .idle{grid-template-columns:1fr}
@@ -490,14 +498,10 @@ html.embed .app{padding-top:4px;max-width:none}
         </div>
       </section>
     </div>
-    <aside class="col">
+    <aside class="col" id="newsCol">
       <section class="glass later" id="newsBox">
         <div class="row"><h2>News</h2><button class="ghost small" id="newsMore" type="button">All news</button></div>
         <ul class="news" id="newsMini"></ul>
-      </section>
-      <section class="glass later" id="appsBox" hidden>
-        <div class="row"><h2>Apps</h2></div>
-        <div class="quick" id="appsList"></div>
       </section>
       <div class="glass ringcard">
         <button class="ring" id="askRing" aria-label="Hold to talk to Putte"></button>
@@ -541,6 +545,10 @@ html.embed .app{padding-top:4px;max-width:none}
         </div>
       </div>
     </aside>
+    <section class="glass later appsbar" id="appsBox" hidden>
+      <div class="row"><h2>Apps</h2><button class="ghost small" id="appsEdit" type="button">Customize</button></div>
+      <div class="quick" id="appsList"></div>
+    </section>
   </main>
 
   <!-- WEEK -->
@@ -615,7 +623,12 @@ html.embed .app{padding-top:4px;max-width:none}
         <h2>Room</h2>
         <label class="fld"><span>Room name</span><input data-k="KASTRUP_ROOM_NAME" autocomplete="off"></label>
         <label class="fld"><span>Detail line</span><input data-k="KASTRUP_ROOM_DETAIL" placeholder="4 seats, TV in the room" autocomplete="off"></label>
-        <label class="fld"><span>App buttons (open apps on this PC)</span><input class="mono" data-k="KASTRUP_APPS" spellcheck="false" autocomplete="off" placeholder="Notepad|notepad.exe; Calculator|calc.exe"><small>Format: Name|command, buttons separated by ; — for example Notepad|notepad.exe; Snipping Tool|snippingtool.exe</small></label>
+        <div class="fld" id="appsFld"><span>App buttons (shown in the bar at the bottom of the console)</span>
+          <input type="hidden" id="appsHidden" data-k="KASTRUP_APPS">
+          <div class="apppick" id="appsPicker"></div>
+          <div class="btnrow" style="margin-top:10px"><button class="ghost small" type="button" id="appsAdd">Add a custom app</button></div>
+          <small>Tick the apps you want as buttons. A custom app is Name|command, for example Notepad|notepad.exe or Spotify|start spotify</small>
+        </div>
         <label class="fld"><span>Teams account</span><input class="mono" data-k="KASTRUP_TEAMS_ACCOUNT" type="email" spellcheck="false" autocomplete="off" placeholder="name@delaval.com"><small>Filled in for you when Teams asks you to sign in again. The password you type yourself.</small></label>
       </section>
       <section class="glass setcard" id="tabletCard" hidden>
@@ -999,7 +1012,7 @@ html.embed .app{padding-top:4px;max-width:none}
       $("nextWhen").textContent = diff > 0 ? "Starts in " + (diff < 60 ? diff + " min" : Math.floor(diff/60) + " h " + (diff%60) + " min") : diff === 0 ? "Starting now" : "Started " + (-diff) + " min ago";
       $("nextTitle").textContent = m.title;
       $("nextMeta").textContent = hm(st) + "–" + hm(en) + (m.who ? ", " + m.who.charAt(0).toLowerCase() + m.who.slice(1) : "");
-      $("joinNext").hidden = !(m.joinUrl || m.demo);
+      $("joinNext").hidden = !m;
       var nb = $("nextNotes"); nb.hidden = !m.id || m.demo;
       nb.textContent = NOTES[m.id] ? "Open speaker notes" : "Speaker notes";
       nb.onclick = function(ev){ ev.stopPropagation(); if (NOTES[m.id]) window.open(NOTES[m.id].url, "_blank", "noopener"); else showEvent(m, true); };
@@ -1013,7 +1026,7 @@ html.embed .app{padding-top:4px;max-width:none}
       if (NOTES[x.id]) { var nt = document.createElement("span"); nt.className = "nt"; nt.textContent = "Notes"; li.querySelector("b").appendChild(nt); }
       li.querySelector("small").textContent = x.who || "";
       li.querySelector("div").style.cursor = "pointer"; li.querySelector("div").onclick = function(){ if (joinable(x)) openInTeams(x); else showEvent(x); };
-      if (x.joinUrl || x.demo) {
+      if (x.id || x.joinUrl || x.demo) {
         var b = document.createElement("button"); b.className = "ghost"; b.textContent = "Join";
         b.addEventListener("click", function(){ join(x); }); li.appendChild(b);
       } else {
@@ -1275,7 +1288,7 @@ html.embed .app{padding-top:4px;max-width:none}
       var all = [];
       feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push(it); }); });
       all.sort(function(a, b){ return (b.published || 0) - (a.published || 0); });
-      all.slice(0, 6).forEach(function(it){
+      all.slice(0, 12).forEach(function(it){
         var li = document.createElement("li"), a = document.createElement("a");
         a.href = it.link; a.target = "_blank"; a.rel = "noopener";
         var b = document.createElement("b"); b.textContent = it.title; a.appendChild(b);
@@ -1288,6 +1301,7 @@ html.embed .app{padding-top:4px;max-width:none}
   }
   $("newsRefresh").addEventListener("click", function(){ loadNews(); });
   $("newsMore").addEventListener("click", function(){ setView("news"); });
+  $("appsEdit").addEventListener("click", function(){ openSettings(); setTimeout(function(){ var f = $("appsFld"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350); });
 
   function calKey(){ return view === "week" ? ymd(weekStart) + "/7" : ymd(dayDate) + "/1"; }
   function loadCal(fresh){
@@ -1577,6 +1591,49 @@ html.embed .app{padding-top:4px;max-width:none}
     if (el.classList.contains("switch")) el.addEventListener("click", function(){ el.setAttribute("aria-checked", el.getAttribute("aria-checked") !== "true"); markDirty(el); });
     else el.addEventListener("input", function(){ markDirty(el); });
   });
+  /* app-button picker (Android-Auto style): tick known apps, add custom Name|command rows */
+  var KNOWN_APPS = [ ["Notepad","notepad.exe"], ["Calculator","calc.exe"], ["Snipping Tool","snippingtool.exe"], ["Paint","mspaint.exe"], ["File Explorer","explorer.exe"], ["Task Manager","taskmgr.exe"], ["Command Prompt","cmd.exe"], ["PowerShell","powershell.exe"], ["Windows Terminal","wt.exe"], ["Edge","start msedge"], ["Chrome","start chrome"], ["Outlook","start outlook"], ["Microsoft Teams","start ms-teams:"], ["Spotify","start spotify"] ];
+  function parseApps(v){ var out = []; String(v || "").split(";").forEach(function(p){ p = p.trim(); if (!p || p.indexOf("|") < 0) return; var i = p.indexOf("|"); out.push([p.slice(0, i).trim(), p.slice(i + 1).trim()]); }); return out; }
+  function appKey(n, c){ return (n + "|" + c).toLowerCase(); }
+  function customAppRow(name, cmd){
+    var row = document.createElement("div"); row.className = "appcustom";
+    var ni = document.createElement("input"); ni.className = "mono"; ni.placeholder = "Name"; ni.value = name || "";
+    var ci = document.createElement("input"); ci.className = "mono"; ci.placeholder = "command, e.g. notepad.exe"; ci.value = cmd || "";
+    var del = document.createElement("button"); del.type = "button"; del.className = "ghost small"; del.textContent = "\u2715"; del.setAttribute("aria-label", "Remove");
+    del.addEventListener("click", function(){ row.remove(); syncAppsPicker(); });
+    ni.addEventListener("input", syncAppsPicker); ci.addEventListener("input", syncAppsPicker);
+    row.appendChild(ni); row.appendChild(ci); row.appendChild(del);
+    return row;
+  }
+  function syncAppsPicker(){
+    var parts = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#appsPicker input[type=checkbox]"), function(cb){ if (cb.checked) parts.push(cb.dataset.app); });
+    Array.prototype.forEach.call(document.querySelectorAll("#appsPicker .appcustom"), function(row){
+      var ni = row.children[0], ci = row.children[1];
+      if (ni.value.trim() && ci.value.trim()) parts.push(ni.value.trim() + "|" + ci.value.trim());
+    });
+    var h = $("appsHidden"); h.value = parts.join("; ");
+    markDirty(h);
+  }
+  function renderAppsPicker(){
+    var picker = $("appsPicker"); if (!picker) return;
+    var cur = parseApps($("appsHidden").value);
+    picker.innerHTML = "";
+    KNOWN_APPS.forEach(function(ka){
+      var key = appKey(ka[0], ka[1]);
+      var on = cur.some(function(c){ return appKey(c[0], c[1]) === key; });
+      var l = document.createElement("label"); l.className = "appopt";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = on; cb.dataset.app = ka[0] + "|" + ka[1];
+      cb.addEventListener("change", syncAppsPicker);
+      l.appendChild(cb); l.appendChild(document.createTextNode(ka[0]));
+      picker.appendChild(l);
+    });
+    cur.forEach(function(c){
+      if (KNOWN_APPS.some(function(ka){ return appKey(ka[0], ka[1]) === appKey(c[0], c[1]); })) return;
+      picker.appendChild(customAppRow(c[0], c[1]));
+    });
+  }
+  $("appsAdd").addEventListener("click", function(){ $("appsPicker").appendChild(customAppRow("", "")); syncAppsPicker(); });
   var gTimer = null;
   function renderGoogle(g, agent){
     if (!g) return;
@@ -1667,6 +1724,7 @@ html.embed .app{padding-top:4px;max-width:none}
     $("abMode").textContent = d.mode === "tablet" ? "Everything on this tablet" : "Putte bar by the TV";
     $("abFile").textContent = d.file; $("abLog").textContent = d.log;
     $("saveBtn").disabled = true; $("saveNote").textContent = "Saved to kastrup.env";
+    renderAppsPicker();
   }
   function renderMs(m){
     var st = $("msStatus"), p = m.pending;
