@@ -41,7 +41,7 @@ import uuid
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.15"
+VERSION = "1.16"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -2821,13 +2821,9 @@ def write_env(path, updates):
     os.replace(tmp, path)
 
 
-def app_buttons():
-    """Configurable buttons that open local apps on the bar PC: KASTRUP_APPS = 'Name|command; Name2|command2'.
-    Unset -> DEFAULT_APPS; set (even empty) in kastrup.env -> respected, so the user can remove all buttons."""
-    own = read_env(ENV_FILE)
-    raw = own["KASTRUP_APPS"] if "KASTRUP_APPS" in own else (cfg("KASTRUP_APPS") or DEFAULT_APPS)
+def _parse_apps(raw):
     apps = []
-    for i, part in enumerate(raw.split(";")):
+    for part in (raw or "").split(";"):
         part = part.strip()
         if not part or "|" not in part:
             continue
@@ -2838,6 +2834,18 @@ def app_buttons():
         apps.append({"id": "app%d" % (len(apps) + 1), "name": name[:40], "cmd": cmd[:500]})
         if len(apps) >= 12:
             break
+    return apps
+
+
+def app_buttons():
+    """Configurable buttons that open local apps on the bar PC: KASTRUP_APPS = 'Name|command; Name2|command2'.
+    Unset -> DEFAULT_APPS. Set but empty/malformed -> DEFAULT_APPS as well, so the Apps bar is never
+    accidentally blank (a blank bar is indistinguishable from a broken one on the TV)."""
+    own = read_env(ENV_FILE)
+    raw = own["KASTRUP_APPS"] if "KASTRUP_APPS" in own else (cfg("KASTRUP_APPS") or DEFAULT_APPS)
+    apps = _parse_apps(raw)
+    if not apps:
+        apps = _parse_apps(DEFAULT_APPS)
     return apps
 
 

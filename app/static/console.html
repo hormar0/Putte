@@ -343,7 +343,7 @@ function playVid(v, btn){
 }
 
 /* ---------- bottom row: local app buttons ---------- */
-var ALL_APPS = [];
+var ALL_APPS = [], APPS_ERR = false;
 function selectedIds(){
   try { var s = JSON.parse(localStorage.getItem("putte-apps") || "null"); if (s && s.length) return s; } catch (e) {}
   return ALL_APPS.map(function(a){ return a.id; });
@@ -369,8 +369,10 @@ function renderApps(){
 function loadApps(){
   return api("/api/apps").then(function(d){
     ALL_APPS = (d && d.apps) || [];
+    APPS_ERR = false;
     renderApps();
   }).catch(function(e){
+    APPS_ERR = true;
     $("appsList").innerHTML = '<div class="card" style="width:auto"><b>Apps unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
   });
 }
@@ -383,7 +385,7 @@ function openPick(){
     lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + a.name));
     list.appendChild(lab);
   });
-  if (!ALL_APPS.length) list.innerHTML = '<div class="pick">No apps configured (KASTRUP_APPS).</div>';
+  if (!ALL_APPS.length) list.innerHTML = APPS_ERR ? '<div class="pick">Apps could not be loaded from the bar PC (PIN or connection).</div>' : '<div class="pick">No apps configured (KASTRUP_APPS).</div>';
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
 }
 $("pinOk").addEventListener("click", pinOk);
