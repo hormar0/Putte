@@ -178,6 +178,22 @@ footer{text-align:center;padding:4px 0 2px;font:500 italic 16px/1 var(--serif);c
   .agenda li{grid-template-columns:74px 1fr auto}
 }
 @media (max-width:520px){.pill{display:none}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* touch screens: every tab and button is a big, instant tap target */
+@media (pointer:coarse){
+  button,.appopt,.switch{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .viewseg button{min-height:48px;padding:13px 22px;font-size:16px}
+  .seg button{min-height:48px}
+  .ghost{min-height:48px;padding:13px 22px;font-size:16px}
+  .join{min-height:58px}
+  .join.small{min-height:48px}
+  .gear{width:52px;height:52px}
+  .navbtn{width:52px;height:52px}
+  .switch{width:60px;height:34px}
+  .appopt{min-height:48px}
+  .agenda li{padding:16px 0}
+  ul.news a{padding:15px 2px}
+  .ctl{min-height:64px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .phase{margin:6px 0 0;color:var(--amber);font:600 13px/1.2 var(--head)}
