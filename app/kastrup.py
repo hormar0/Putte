@@ -1097,7 +1097,7 @@ def calendar_range(date_str, days):
 # ---------------------------------------------------------------- business news (RSS)
 
 NEWS_FEEDS = [
-    {"id": "reuters", "name": "Reuters",
+    {"id": "reuters", "name": "Reuters Business",
      "urls": ["https://news.google.com/rss/search?q=site:reuters.com/business&hl=en-US&gl=US&ceid=US:en",
               "https://news.google.com/rss/search?q=site:reuters.com&hl=en-US&gl=US&ceid=US:en"]},
     {"id": "cio", "name": "CIO.com",

@@ -64,7 +64,8 @@ h2{margin:0 0 12px;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacin
 .idle{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;min-height:0}
 #newsCol{order:-1}
 .appsbar{grid-column:1/-1}
-#newsCol .news{max-height:52vh;overflow-y:auto;padding-right:4px}
+#newsBox{flex:1;min-height:0;display:flex;flex-direction:column}
+#newsCol .news{flex:1;min-height:0;max-height:74vh;overflow-y:auto;padding-right:4px}
 .apppick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}
 .appopt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:10px}
 .appopt input{accent-color:var(--copper);width:16px;height:16px}
@@ -271,9 +272,9 @@ footer{text-align:center;padding:4px 0 2px;font:500 italic 16px/1 var(--serif);c
 .newscol h3{margin:0 0 6px;font:700 15px/1.2 var(--head);color:var(--copper2)}
 ul.news{list-style:none;margin:0;padding:0}
 ul.news li{border-top:1px solid var(--line)}
-ul.news a{display:block;padding:9px 2px;color:var(--text);text-decoration:none}
+ul.news a{display:block;padding:12px 2px;color:var(--text);text-decoration:none}
 ul.news a:hover b{color:var(--copper2)}
-ul.news b{display:block;font:600 14px/1.35 var(--body)}
+ul.news b{display:block;font:600 15px/1.4 var(--body)}
 ul.news small{font:500 11.5px/1.4 var(--mono);color:var(--muted)}
 @media (max-width:860px){.newscols{grid-template-columns:1fr}}
 
@@ -504,12 +505,6 @@ html.embed .app{padding-top:4px;max-width:none}
         <button class="ghost" id="nextNotes" type="button" hidden style="position:absolute;right:32px;bottom:34px">Speaker notes</button>
         <button class="join" id="joinNext" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>Join</button>
       </section>
-      <section class="glass later">
-        <div class="row"><h2 id="laterTitle">Later today</h2><span class="tag" id="calTag" hidden>Sample calendar</span></div>
-        <ul class="agenda" id="agenda"></ul>
-      </section>
-    </div>
-    <aside class="col" id="newsCol">
       <section class="glass later" id="newsBox">
         <div class="row"><h2>News</h2><span class="tag" id="newsTagMini" hidden></span></div>
         <ul class="news" id="newsMini"></ul>
@@ -518,7 +513,6 @@ html.embed .app{padding-top:4px;max-width:none}
         <button class="ring" id="askRing" aria-label="Hold to talk to Putte"></button>
         <p class="motto">Svara alltid.</p>
         <p class="hint">Hold the ring and say “join my next meeting”.</p>
-        <p class="presence" id="presence"><i></i><span>Putte's here · warm</span></p>
         <form class="askbox" id="askForm" autocomplete="off">
           <input id="askText" type="text" enterkeyhint="send" placeholder="Or type to Putte…" aria-label="Type to Putte">
         </form>
@@ -983,21 +977,15 @@ html.embed .app{padding-top:4px;max-width:none}
   function openTeamsApp(){ toast("Opening Teams"); window.location.href = TEAMS_APP; }
   function noCalendar(){ return source === "none" || source === "signin"; }
   function renderIdle(){
-    var tag = $("calTag"), tablet = S.mode === "tablet";
-    $("laterTitle").textContent = noCalendar() && !M.length ? "Join a meeting" : "Later today";
+    var tablet = S.mode === "tablet";
     if (noCalendar() && !M.length) {
-      $("calTag").hidden = true;
       $("nextWhen").textContent = "";
       $("nextTitle").textContent = tablet ? "Your meetings are in Teams" : "Calendar not connected";
       $("nextMeta").textContent = source === "signin" ? "Sign in to Microsoft 365 in Settings to see them here too." :
         tablet ? "Open the Teams calendar, join with a meeting ID, or add your Outlook calendar link in Settings." : "Add your Outlook calendar link in Settings to see meetings here.";
-      $("joinNext").hidden = true; $("openTeamsBig").hidden = !tablet;
-      $("agenda").innerHTML = ""; return;
+      $("joinNext").hidden = true; $("openTeamsBig").hidden = !tablet; return;
     }
     $("openTeamsBig").hidden = true;
-    if (source === "sample") { tag.hidden = false; tag.textContent = "Sample calendar"; }
-    else if (calStale) { tag.hidden = false; tag.textContent = calUpdated ? "As of " + hm(new Date(calUpdated * 1000)) : "Not refreshed"; }
-    else tag.hidden = true;
     var now = new Date(), m = M[0];
     if (!m) {
       $("nextWhen").textContent = ""; $("nextTitle").textContent = "Nothing booked";
@@ -1015,24 +1003,6 @@ html.embed .app{padding-top:4px;max-width:none}
       nb.textContent = NOTES[m.id] ? "Open speaker notes" : "Speaker notes";
       nb.onclick = function(ev){ ev.stopPropagation(); if (NOTES[m.id]) window.open(NOTES[m.id].url, "_blank", "noopener"); else showEvent(m, true); };
     }
-    var ul = $("agenda"); ul.innerHTML = "";
-    M.slice(1).forEach(function(x){
-      var li = document.createElement("li");
-      li.innerHTML = "<time></time><div><b></b><small></small></div>";
-      li.querySelector("time").textContent = hm(new Date(x.start)) + "–" + hm(new Date(x.end));
-      li.querySelector("b").textContent = x.title;
-      if (NOTES[x.id]) { var nt = document.createElement("span"); nt.className = "nt"; nt.textContent = "Notes"; li.querySelector("b").appendChild(nt); }
-      li.querySelector("small").textContent = x.who || "";
-      li.querySelector("div").style.cursor = "pointer"; li.querySelector("div").onclick = function(){ if (joinable(x)) openInTeams(x); else showEvent(x); };
-      if (x.id || x.joinUrl || x.demo) {
-        var b = document.createElement("button"); b.className = "ghost"; b.textContent = "Join";
-        b.addEventListener("click", function(){ join(x); }); li.appendChild(b);
-      } else {
-        var s = document.createElement("small"); s.textContent = "No Teams link"; li.appendChild(s);
-      }
-      ul.appendChild(li);
-    });
-    if (M.length < 2) ul.innerHTML = '<li class="empty">Nothing else today.</li>';
   }
 
   function renderMeeting(){
@@ -1100,7 +1070,7 @@ html.embed .app{padding-top:4px;max-width:none}
   /* ---------- hold the ring to talk ---------- */
   var ring = $("askRing"), pres = $("presence"), holding = false, pressAt = 0, rec = null, chunks = [], stream = null, sr = null, srText = "";
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  function presence(text, listen){ pres.classList.toggle("listen", !!listen); pres.querySelector("span").textContent = text; }
+  function presence(text, listen){ if (!pres) return; pres.hidden = !text; pres.classList.toggle("listen", !!listen); pres.querySelector("span").textContent = text; }
   function startHold(){
     if (holding) return; holding = true; pressAt = Date.now();
     ring.classList.add("live"); presence("Listening…", true);
@@ -1127,24 +1097,24 @@ html.embed .app{padding-top:4px;max-width:none}
       var r0 = rec;
       r0.onstop = function(){
         if (stream) stream.getTracks().forEach(function(t){ t.stop(); });
-        if (short || !chunks.length) { presence("Putte's here · warm"); if (short) toast("Hold the ring while you speak"); return; }
+        if (short || !chunks.length) { presence(""); if (short) toast("Hold the ring while you speak"); return; }
         presence("Thinking…");
         var blob = new Blob(chunks, { type: r0.mimeType || "audio/webm" });
-        api("/api/voice", undefined, blob).then(function(d){ presence("Putte's here · warm"); if (d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); } if (d.notesUrl) loadNotes(); setTimeout(loadSp, 600); }, function(){ presence("Putte's here · warm"); });
+        api("/api/voice", undefined, blob).then(function(d){ presence(""); if (d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); } if (d.notesUrl) loadNotes(); setTimeout(loadSp, 600); }, function(){ presence(""); });
       };
       r0.stop(); rec = null; return;
     }
     if (sr) {
       var r = sr; sr = null;
       r.onend = function(){
-        if (short || !srText) { presence("Putte's here · warm"); if (short) toast("Hold the ring while you speak"); return; }
+        if (short || !srText) { presence(""); if (short) toast("Hold the ring while you speak"); return; }
         presence("Thinking…");
-        act("/api/command", { text: srText }).then(function(d){ presence("Putte's here · warm"); if (d && d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); } if (d && d.notesUrl) loadNotes(); });
+        act("/api/command", { text: srText }).then(function(d){ presence(""); if (d && d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); } if (d && d.notesUrl) loadNotes(); });
       };
       try { r.stop(); } catch (e) {}
       return;
     }
-    presence("Putte's here · warm");
+    presence("");
     toast(short ? "Hold the ring while you speak" : "Voice needs the https address of the bar");
   }
   /* the same things, typed */
@@ -1153,7 +1123,7 @@ html.embed .app{padding-top:4px;max-width:none}
     var t = $("askText").value.trim(); if (!t) return;
     $("askText").disabled = true; presence("Thinking…");
     act("/api/command", { text: t }).then(function(d){
-      $("askText").disabled = false; presence("Putte's here · warm");
+      $("askText").disabled = false; presence("");
       if (d && d.reply) { reply(d.reply, 0, d.notesUrl || d.open); speak(d.reply); $("askText").value = ""; }
       if (d && d.notesUrl) loadNotes();
       if (d && d.spotify) renderSp(d.spotify); else loadSp();
@@ -1278,12 +1248,13 @@ html.embed .app{padding-top:4px;max-width:none}
     if (mini) {
       mini.innerHTML = "";
       var all = [];
-      feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push(it); }); });
+      feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push({ title: it.title, link: it.link, published: it.published, feed: f.name }); }); });
       all.sort(function(a, b){ return (b.published || 0) - (a.published || 0); });
-      all.slice(0, 12).forEach(function(it){
+      all.slice(0, 20).forEach(function(it){
         var li = document.createElement("li"), a = document.createElement("a");
         a.href = it.link; a.target = "_blank"; a.rel = "noopener";
         var b = document.createElement("b"); b.textContent = it.title; a.appendChild(b);
+        var s = document.createElement("small"); s.textContent = (it.feed || "") + (it.published ? " · " + hm(new Date(it.published * 1000)) : ""); a.appendChild(s);
         li.appendChild(a); mini.appendChild(li);
       });
       if (!all.length) mini.innerHTML = '<li class="wnone">No headlines right now.</li>';
