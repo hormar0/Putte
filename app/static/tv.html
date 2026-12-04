@@ -124,15 +124,16 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
   var p = function(n){ return (n < 10 ? "0" : "") + n; };
   function isoWeek(d){ var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7;
     t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); }
+  function get(p){ if (window.__PUTTE_API__) return Promise.resolve(window.__PUTTE_API__(p)); return fetch(p).then(function(r){ return r.json(); }); }
   function tick(){ var d = new Date(); document.getElementById("clock").textContent = p(d.getHours()) + ":" + p(d.getMinutes());
     document.getElementById("date").textContent = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
     document.getElementById("week").textContent = "WEEK " + isoWeek(d); }
   function load(){
-    fetch("/api/state").then(function(r){ return r.json(); }).then(function(s){
+    get("/api/state").then(function(s){
       if (s.room) { document.getElementById("room").firstChild.nodeValue = s.room; document.getElementById("detail").textContent = s.detail || ""; }
       document.getElementById("addr").textContent = s.consoleUrl ? "Console: " + s.consoleUrl : "";
     }).catch(function(){});
-    fetch("/api/meetings").then(function(r){ return r.json(); }).then(function(d){
+    get("/api/meetings").then(function(d){
       var m = (d.items || [])[0], el = document.getElementById("next");
       if (!m) { el.innerHTML = "Nothing else booked today"; return; }
       var st = new Date(m.start), mins = Math.round((st - new Date()) / 60000);
@@ -145,8 +146,8 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
   function agenda(){
     var d = new Date(), ymd = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
     Promise.all([
-      fetch("/api/calendar?days=1&date=" + ymd).then(function(r){ return r.json(); }),
-      fetch("/api/notes").then(function(r){ return r.json(); }).catch(function(){ return {}; })
+      get("/api/calendar?days=1&date=" + ymd),
+      get("/api/notes").catch(function(){ return {}; })
     ]).then(function(res){
       var cal = res[0] || {}, notes = (res[1] && res[1].notes) || {}, box = document.getElementById("agendaBox"), list = document.getElementById("agenda");
       var items = (cal.items || []).filter(function(m){ return !m.allDay; });
@@ -186,11 +187,11 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
     };
     img.src = ph.url;
   }
-  function loadBg(){ fetch("/api/background").then(function(r){ return r.json(); }).then(function(d){ if (d && d.ok) { BG = d; applyBg(); } }).catch(function(){}); }
+  function loadBg(){ get("/api/background").then(function(d){ if (d && d.ok) { BG = d; applyBg(); } }).catch(function(){}); }
   function esc2(x){ var d = document.createElement("div"); d.textContent = x || ""; return d.innerHTML; }
   var lastSaid = 0;
   function putte(){
-    fetch("/api/state").then(function(r){ return r.json(); }).then(function(s){
+    get("/api/state").then(function(s){
       var t = s.putte || {}, el = document.getElementById("putteSays"), ring = document.getElementById("tvRing");
       var fresh = t.at && (Date.now() / 1000 - t.at) < 15;
       ring.classList.toggle("talk", !!(t.listening || fresh));
@@ -200,7 +201,7 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
     }).catch(function(){});
   }
   function music(){
-    fetch("/api/spotify").then(function(r){ return r.json(); }).then(function(d){
+    get("/api/spotify").then(function(d){
       var box = document.getElementById("tvSp");
       box.hidden = !(d && d.connected && d.active);
       if (box.hidden) return;
@@ -214,7 +215,7 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
   }
   var lastVid = "";
   function loadVideo(){
-    fetch("/api/video").then(function(r){ return r.json(); }).then(function(d){
+    get("/api/video").then(function(d){
       var card = document.getElementById("tvVideo"), fr = document.getElementById("tvFrame"), tt = document.getElementById("tvVTitle");
       if (!card || !fr) return;
       if (d && d.video && d.video.videoId) {

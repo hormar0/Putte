@@ -805,6 +805,7 @@ html.embed .app{padding-top:4px;max-width:none}
   var fails = 0, relayInfo = null;
   var SLOW = { "/api/spotify/connect": 40000, "/api/watch": 60000, "/api/watch/stop": 30000, "/api/notes": 150000, "/api/google/connect": 25000, "/api/voice": 150000, "/api/join": 30000, "/api/joinid": 30000, "/api/meetnow": 30000, "/api/leave": 35000, "/api/tv": 30000, "/api/ms365/signin": 25000 };
   function api(path, body, raw, quiet){
+    if (window.__PUTTE_API__) return Promise.resolve(window.__PUTTE_API__(path, body, raw));
     var opt = { method: body === undefined && !raw ? "GET" : "POST", headers: { "X-Putte-Pin": pin } };
     if (raw) { opt.body = raw; opt.headers["Content-Type"] = raw.type || "audio/webm"; }
     else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
