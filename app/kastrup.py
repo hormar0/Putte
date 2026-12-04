@@ -2721,6 +2721,7 @@ SETTINGS = [
     ("GOOGLE_CLIENT_SECRET", "", True),
     ("PUTTE_STT_LANGUAGE", "", True),
     ("KASTRUP_TEAMS_ACCOUNT", "", True),
+    ("KASTRUP_APPS", "", True),
     ("SPOTIPY_CLIENT_ID", "", True),
     ("SPOTIPY_CLIENT_SECRET", "", True),
     ("UNSPLASH_ACCESS_KEY", "", True),
@@ -2773,6 +2774,24 @@ def write_env(path, updates):
     with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     os.replace(tmp, path)
+
+
+def app_buttons():
+    """Configurable buttons that open local apps on the bar PC: KASTRUP_APPS = 'Name|command; Name2|command2'."""
+    raw = cfg("KASTRUP_APPS") or ""
+    apps = []
+    for i, part in enumerate(raw.split(";")):
+        part = part.strip()
+        if not part or "|" not in part:
+            continue
+        name, cmd = part.split("|", 1)
+        name, cmd = name.strip(), cmd.strip()
+        if not name or not cmd:
+            continue
+        apps.append({"id": "app%d" % (len(apps) + 1), "name": name[:40], "cmd": cmd[:500]})
+        if len(apps) >= 12:
+            break
+    return apps
 
 
 def settings_payload():
@@ -2978,6 +2997,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/api/errors":
                 with _recent_lock:
                     return self._json({"ok": True, "errors": list(RECENT), "log": LOG})
+            if path == "/api/apps":
+                return self._json({"ok": True, "apps": app_buttons()})
             raise PutteError("not_found", detail=path)
         except Exception as e:
             self._fail(e, "GET " + path)
@@ -3089,6 +3110,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     graph.signout()
                 elif path == "/api/restart":
                     restart_soon()
+                elif path == "/api/launch":
+                    app = next((a for a in app_buttons() if a["id"] == str(body.get("id") or "")), None)
+                    if not app:
+                        raise PutteError("bad_request", detail="unknown app button")
+                    log("launching app: %s (%s)" % (app["name"], app["cmd"][:120]))
+                    try:
+                        subprocess.Popen(app["cmd"], shell=True, cwd=os.path.expanduser("~"))
+                    except OSError as e:
+                        raise PutteError("script", detail=str(e))
+                    out["name"] = app["name"]
                 elif path == "/api/tv":
                     room.do("tv", bool(body.get("on")), timeout=25)
                 elif path == "/api/errors/clear":
