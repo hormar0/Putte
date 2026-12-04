@@ -53,6 +53,14 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
 .card[hidden],.side [hidden]{display:none!important}
 .side .agenda{align-self:stretch;width:auto}
 .card{display:flex;align-items:center;gap:1.6vw;padding:2vh 2vw;border-radius:2vh;background:rgba(12,24,48,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(20px)}
+.card.videoc{flex-direction:column;align-items:stretch;gap:1vh;padding:1.6vh 1.6vw}
+.vhead{display:flex;align-items:center;gap:1vh;font:700 2vh/1 "Montserrat",sans-serif;color:var(--gold);letter-spacing:.06em}
+.vhead small{font:500 1.6vh/1 "JetBrains Mono",monospace;color:rgba(243,238,228,.55);margin-left:auto;letter-spacing:0}
+.vhead .rlogo{width:2.6vh;height:2.6vh;border-radius:50%;background:var(--dayglo);display:grid;place-items:center;flex:none}
+.vhead .rlogo svg{width:1.4vh;height:1.4vh}
+.vwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:1.2vh;overflow:hidden}
+.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vtitle{font:500 1.8vh/1.3 var(--body);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bigring{flex:none;width:8vh;height:8vh;border-radius:50%;border:.5vh solid var(--copper);box-shadow:0 0 2.4vh rgba(233,169,77,.35),inset 0 0 1.6vh rgba(233,169,77,.16);animation:breathe 4.8s ease-in-out infinite}
 .bigring.talk{border-color:#F26A21;box-shadow:0 0 3.4vh rgba(242,106,33,.6);animation-duration:1.4s}
 @keyframes breathe{0%,100%{transform:scale(.96)}50%{transform:scale(1.04)}}
@@ -92,6 +100,11 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
       <div class="next" id="next"></div>
     </div>
     <div class="side">
+      <div class="card videoc" id="tvVideo" hidden>
+        <div class="vhead"><i class="rlogo"><svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z" fill="#fff"/></svg></i><b>REUTERS</b><small>latest video</small></div>
+        <div class="vwrap"><iframe id="tvFrame" title="Reuters latest video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen scrolling="no"></iframe></div>
+        <div class="vtitle" id="tvVTitle"></div>
+      </div>
       <div class="agenda" id="agendaBox" hidden><h2>TODAY</h2><div id="agenda"></div></div>
       <div class="card puttecard">
         <i class="bigring" id="tvRing"></i>
@@ -199,7 +212,19 @@ body.photo-on .clock,body.photo-on .today,body.photo-on .brand,body.photo-on .ro
       document.getElementById("tvState").className = "spstate" + (d.playing ? "" : " paused");
     }).catch(function(){});
   }
-  tick(); load(); agenda(); applyBg(); loadBg(); putte(); music(); setInterval(putte, 1500); setInterval(music, 5000); setInterval(tick, 1000); setInterval(load, 30000); setInterval(agenda, 60000); setInterval(loadBg, 600000); setInterval(applyBg, 60000);
+  var lastVid = "";
+  function loadVideo(){
+    fetch("/api/video").then(function(r){ return r.json(); }).then(function(d){
+      var card = document.getElementById("tvVideo"), fr = document.getElementById("tvFrame"), tt = document.getElementById("tvVTitle");
+      if (!card || !fr) return;
+      if (d && d.video && d.video.videoId) {
+        card.hidden = false;
+        if (d.video.videoId !== lastVid) { lastVid = d.video.videoId; fr.src = d.video.embed; }
+        tt.textContent = d.video.title || "Reuters video";
+      } else card.hidden = true;
+    }).catch(function(){});
+  }
+  tick(); load(); agenda(); applyBg(); loadBg(); putte(); music(); loadVideo(); setInterval(putte, 1500); setInterval(music, 5000); setInterval(tick, 1000); setInterval(load, 30000); setInterval(agenda, 60000); setInterval(loadBg, 600000); setInterval(applyBg, 60000); setInterval(loadVideo, 300000);
 })();
 </script>
 </body>

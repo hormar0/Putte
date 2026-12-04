@@ -491,11 +491,6 @@ html.embed .app{padding-top:4px;max-width:none}
       <section class="glass later">
         <div class="row"><h2 id="laterTitle">Later today</h2><span class="tag" id="calTag" hidden>Sample calendar</span></div>
         <ul class="agenda" id="agenda"></ul>
-        <div class="quick">
-          <button class="ghost" id="openTeamsBtn" type="button" hidden>Open Teams</button>
-          <button class="ghost" id="meetNow">Meet now</button>
-          <button class="ghost" id="joinIdBtn">Join with meeting ID</button>
-        </div>
       </section>
     </div>
     <aside class="col" id="newsCol">
@@ -533,16 +528,6 @@ html.embed .app{padding-top:4px;max-width:none}
           <output id="volOut">50</output>
         </div>
         <div class="ctlrow" id="tvRow" hidden><span>TV</span><button class="switch" role="switch" aria-checked="true" id="tvSwitch" aria-label="TV power"></button></div>
-      </div>
-      <div class="glass watchcard" id="watchCard">
-        <h2>On the TV</h2>
-        <div id="watchIdle">
-          <button class="watchbtn" id="watchReuters" type="button"><i class="rlogo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z" fill="#fff"/></svg></i><span><b>Reuters video</b><small>Latest news videos on the TV</small></span></button>
-        </div>
-        <div id="watchOn" hidden>
-          <p class="watchnow"><i class="dot"></i><span id="watchName">Reuters</span> on the TV</p>
-          <div class="btnrow"><button class="ghost" id="watchPause" type="button">Pause</button><button class="ghost" id="watchStop" type="button">Stop</button></div>
-        </div>
       </div>
     </aside>
     <section class="glass later appsbar" id="appsBox" hidden>
@@ -982,10 +967,7 @@ html.embed .app{padding-top:4px;max-width:none}
   function openTeamsApp(){ toast("Opening Teams"); window.location.href = TEAMS_APP; }
   function noCalendar(){ return source === "none" || source === "signin"; }
   function renderIdle(){
-    renderWatch();
     var tag = $("calTag"), tablet = S.mode === "tablet";
-    $("openTeamsBtn").hidden = !tablet || noCalendar() || source === "m365" || source === "sample";
-    $("meetNow").hidden = !(source === "m365" || source === "sample" || !TABLET());
     $("laterTitle").textContent = noCalendar() && !M.length ? "Join a meeting" : "Later today";
     if (noCalendar() && !M.length) {
       $("calTag").hidden = true;
@@ -1086,11 +1068,6 @@ html.embed .app{padding-top:4px;max-width:none}
   $("joinNext").addEventListener("click", function(e){ e.stopPropagation(); if (M[0]) join(M[0]); });
   $("nextCard").addEventListener("click", function(){ var m = M[0]; if (m && joinable(m)) openInTeams(m); else if (calErr) loadMeetings(); });
   $("openTeamsBig").addEventListener("click", function(e){ e.stopPropagation(); openTeamsApp(); });
-  $("openTeamsBtn").addEventListener("click", openTeamsApp);
-  $("meetNow").addEventListener("click", function(){
-    if (TABLET()) { act("/api/meetnow").then(openTeams); return; }
-    S.phase = "joining"; S.title = "Meet now"; render(); act("/api/meetnow");
-  });
   $("leaveBtn").addEventListener("click", function(){ S.phase = "leaving"; render(); act("/api/leave"); });
   $("micRing").addEventListener("click", function(){ if (S.phase !== "in") return; S.mic = !S.mic; renderMeeting(); act("/api/mic"); });
   $("camBtn").addEventListener("click", function(){ act("/api/camera"); });
@@ -1206,7 +1183,6 @@ html.embed .app{padding-top:4px;max-width:none}
       vals[field] += e.key; renderDlg();
     }
   });
-  $("joinIdBtn").addEventListener("click", function(){ vals = { id: "", pw: "" }; field = "id"; renderDlg(); dlg.showModal(); });
   $("idCancel").addEventListener("click", function(){ dlg.close(); });
   $("idJoin").addEventListener("click", function(){
     if (vals.id.length < 9) { toast("Enter the meeting ID from the invite"); return; }
@@ -1863,20 +1839,7 @@ html.embed .app{padding-top:4px;max-width:none}
   }
   loadSp();
   setInterval(loadSp, 5000);
-  /* ---------- video on the TV ---------- */
-  function renderWatch(){
-    var w = S.watching, busy = S.phase && S.phase !== "idle";
-    $("watchCard").hidden = S.mode !== "bar" && !w;
-    $("watchIdle").hidden = !!w; $("watchOn").hidden = !w;
-    $("watchReuters").disabled = !!busy;
-    if (w) { $("watchName").textContent = w.name || "Video"; $("watchPause").textContent = w.playing === false ? "Play" : "Pause"; }
-  }
-  $("watchReuters").addEventListener("click", function(){
-    var b = this; b.disabled = true; toast("Opening Reuters video on the TV…");
-    act("/api/watch", { source: "reuters" }).then(function(){ b.disabled = false; renderWatch(); });
-  });
-  $("watchPause").addEventListener("click", function(){ act("/api/watch/pause").then(renderWatch); });
-  $("watchStop").addEventListener("click", function(){ act("/api/watch/stop").then(renderWatch); toast("Back to the clock"); });
+  /* ---------- video on the TV: the TV page embeds the latest Reuters video by itself (tv.html + /api/video) ---------- */
   /* ---------- background: Unsplash photo for the time of day ---------- */
   /* Putte's own Unsplash picks: shown straight away, and whenever the Lenovo has no photo of its own */
   var PICKS = {
