@@ -37,7 +37,9 @@ h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;te
 #roomName{font:700 20px/1 Montserrat,Inter,sans-serif;white-space:nowrap}
 #roomDetail{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .motto{font:italic 500 15px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold);white-space:nowrap}
-.clock{margin-left:auto;font:600 22px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--amber)}
+.clockbox{margin-left:auto;text-align:right}
+.clock{font:600 22px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--amber)}
+.dateline{display:block;margin-top:3px;font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto}
 .dot.ok{background:var(--green)}
 .dot.warn{background:var(--warn)}
@@ -112,6 +114,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 Montserrat,Inter,sans-serif}
   .appbtn{width:176px;min-height:84px;font-size:17px}
   .gear{width:56px;height:56px;font-size:26px}
   .clock{font-size:26px}
+  .dateline{font-size:13px}
   .ghost{min-height:52px;font-size:16px}
   #errBar{top:76px;font-size:17px}
 }
@@ -127,7 +130,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 Montserrat,Inter,sans-serif}
     <span class="motto">Svara alltid.</span>
   </div>
   <span id="connDot" class="dot warn" title="Connection to the bar PC"></span>
-  <div class="clock" id="clock">--:--</div>
+  <div class="clockbox"><div class="clock" id="clock">--:--</div><small class="dateline" id="dateLine"></small></div>
   <button class="gear" id="gearBtn" type="button" aria-label="Choose apps">⚙</button>
 </header>
 
@@ -242,7 +245,7 @@ function toast(msg){
 function hm(ts){ var d = new Date(ts); return ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
 
 /* ---------- clock + room name ---------- */
-function tick(){ var d = new Date(); $("clock").textContent = ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
+function tick(){ var d = new Date(); $("clock").textContent = ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); var dl = $("dateLine"); if (dl) { try { dl.textContent = d.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" }); } catch (e) { dl.textContent = d.toDateString().slice(0, 10); } } }
 setInterval(tick, 10000); tick();
 api("/api/state").then(function(d){
   clearErr("state");
