@@ -41,7 +41,7 @@ import uuid
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.31"
+VERSION = "1.32"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -1224,45 +1224,32 @@ def news_payload():
     return feeds
 
 
-_reuters_cache = {"at": 0.0, "html": ""}
+_ticker_cache = {"at": 0.0, "data": None}
+TICKER_SYMBOLS = "^OMXSPI,^GSPC,^DJI,^IXIC,AAPL,MSFT,NVDA,AMZN,TSLA,META,GOOGL,AMD,EURSEK=X,USDSEK=X"
 
 
-def reuters_page():
-    """reuters.com fetched BY THE BAR PC and served same-origin at /reuters, so the TV can frame it
-    (reuters.com itself sends X-Frame-Options and refuses direct iframing). Cached 5 min.
-    Fallback when the fetch fails: a simple Reuters headline list from the RSS we already parse."""
-    if time.time() - _reuters_cache["at"] < 300 and _reuters_cache["html"]:
-        return _reuters_cache["html"]
+def ticker_payload():
+    """Stock quotes fetched BY THE BAR PC from Yahoo Finance (with a browser User-Agent, which
+    Yahoo usually demands). Cached 60 s. Empty result on failure so the page shows its fallback."""
+    if time.time() - _ticker_cache["at"] < 60 and _ticker_cache["data"] is not None:
+        return _ticker_cache["data"]
+    empty = {"quoteResponse": {"result": [], "error": None}}
     try:
-        req = urllib.request.Request("https://www.reuters.com/",
-                                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Putte/" + VERSION})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            html = r.read().decode("utf-8", "replace")
-        base_tag = "<base href=\"https://www.reuters.com/\">"
-        if re.search(r"(?i)<head[^>]*>", html):
-            html = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + base_tag, html, count=1)
-        else:
-            html = "<!doctype html><html><head>" + base_tag + "</head><body>" + html + "</body></html>"
-        _reuters_cache.update(at=time.time(), html=html)
-        return html
-    except Exception:
-        pass
-    items = []
-    try:
-        for f in news_payload():
-            if f.get("id") == "reuters" or "reuters" in (f.get("name") or "").lower():
-                items = f.get("items") or []
-                break
-    except Exception:
-        items = []
-    rows = "".join("<li><a href='%s' target='_blank' rel='noopener'>%s</a></li>" % (
-        (it.get("link") or "#"), (it.get("title") or "").replace("&", "&amp;").replace("<", "&lt;")) for it in items[:12])
-    fb = ("<!doctype html><html><head><meta charset='utf-8'><base target='_blank'>"
-          "<style>body{font:16px/1.5 system-ui,sans-serif;background:#0A1B39;color:#F5F7FA;padding:18px}"
-          "a{color:#E9A94D}h1{font-size:20px;color:#C88A3E}</style></head>"
-          "<body><h1>Reuters</h1><ul>" + rows + "</ul></body></html>")
-    _reuters_cache.update(at=time.time(), html=fb)
-    return fb
+        url = ("https://query1.finance.yahoo.com/v7/finance/quote?symbols="
+               + urllib.parse.quote(TICKER_SYMBOLS)
+               + "&fields=symbol,regularMarketPrice,regularMarketChangePercent")
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36 Putte/" + VERSION,
+            "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        if not (data and data.get("quoteResponse")):
+            data = empty
+    except Exception as e:
+        log("ticker fetch failed: %s" % e)
+        data = _ticker_cache["data"] or empty
+    _ticker_cache.update(at=time.time(), data=data)
+    return data
 
 
 def meet_now_url():
@@ -3088,8 +3075,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._file(path[1:])
             if path.startswith("/bg/"):
                 return self._bg_photo(path)
-            if path == "/reuters":
-                return self._send(200, reuters_page().encode("utf-8"), "text/html; charset=utf-8")
             if path == "/api/ping":
                 return self._json({"ok": True, "pin": bool(PIN), "version": VERSION, "mode": MODE, "room": ROOM})
             if not path.startswith("/api/"):
@@ -3102,6 +3087,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(meetings())
             if path == "/api/news":
                 return self._json({"ok": True, "feeds": news_payload()})
+            if path == "/api/ticker":
+                return self._json(ticker_payload())
             if path == "/api/video":
                 vids, err = reuters_video()
                 out = {"ok": True, "video": vids[0] if vids else None, "videos": vids or []}

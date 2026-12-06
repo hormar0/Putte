@@ -34,7 +34,7 @@ h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;te
 .top{flex:0 0 auto;display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .ringlogo{flex:0 0 auto;border-radius:9px;box-shadow:0 4px 14px rgba(2,8,20,.4)}
-#roomName{font:700 20px/1 Montserrat,Inter,sans-serif;white-space:nowrap}
+#roomName{font:700 20px/1 Montserrat,Inter,sans-serif;white-space:nowrap;text-transform:uppercase;letter-spacing:.12em}
 #roomDetail{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .motto{font:italic 500 15px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold);white-space:nowrap}
 .clockbox{margin-left:auto;text-align:right}
@@ -44,7 +44,7 @@ h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;te
 .dot.ok{background:var(--green)}
 .dot.warn{background:var(--warn)}
 .dot.crit{background:var(--crit);box-shadow:0 0 8px var(--crit)}
-.gear{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-size:21px;line-height:1}
+.gear{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-size:18px;line-height:1}
 
 /* ---------- permanent error bar (always in the DOM, toggled) ---------- */
 #errBar{position:fixed;top:66px;left:18px;right:18px;z-index:20;display:flex;gap:12px;align-items:center;
@@ -57,8 +57,11 @@ h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;te
 
 /* ---------- generic sections ---------- */
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
-.page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 18px}
-.rowsec{flex:0 0 auto;padding:12px 14px}
+.page{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 18px}
+.colsec{min-height:0;padding:12px 14px;display:flex;flex-direction:column}
+.vlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;display:flex;flex-direction:column;gap:10px;padding:2px 2px 8px}
+.vlist::-webkit-scrollbar{width:8px}
+.vlist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
 .rowhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .tag{font:600 12px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--amber);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 .hscroll{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 8px;scroll-snap-type:x proximity}
@@ -66,32 +69,31 @@ h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;te
 .hscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
 
 /* ---------- cards (glass tiles, Hemvy style) ---------- */
-.card{flex:0 0 auto;scroll-snap-align:start;width:300px;min-height:94px;background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+.card{flex:0 0 auto;width:auto;min-height:78px;background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 a.card{color:inherit;text-decoration:none}
 a.card:active{background:rgba(29,58,102,.65)}
 .card.err{border-color:var(--crit)}
 .card.err b{color:#F2B8A0}
-.ncard b{font-weight:400;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ncard b{font-weight:400;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ncard small{color:var(--muted);margin-top:auto}
 .mcard .when{font:600 14px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--amber)}
-.mcard b{font-weight:400;font-size:16px;line-height:1.25}
+.mcard b{font-weight:400;font-size:15px;line-height:1.25}
 .mcard small{color:var(--muted)}
-.join{margin-top:auto;align-self:flex-start;background:linear-gradient(180deg,var(--copper-lt),var(--copper));border:0;border-radius:14px;color:var(--navy);font-weight:700;padding:0 20px;min-height:48px;display:inline-flex;align-items:center;gap:8px}
+.join{margin-top:auto;align-self:flex-start;background:linear-gradient(180deg,var(--copper-lt),var(--copper));border:0;border-radius:12px;color:var(--navy);font-weight:700;padding:0 16px;min-height:40px;display:inline-flex;align-items:center;gap:8px}
 .join:active{transform:scale(.96)}
 .join:disabled{opacity:.6}
-.ghost{background:transparent;border:1px solid var(--line);border-radius:14px;min-height:46px;padding:0 16px;font-size:15px;color:var(--text)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:38px;padding:0 14px;font-size:13px;color:var(--text)}
 
 /* ---------- video box ---------- */
-.vsec{flex:1 1 auto;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.vwrap{position:relative;width:100%;max-width:820px;aspect-ratio:16/9;max-height:34vh;margin:0 auto;background:#fff;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
-.vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:20px;background:#0A1B39}
+
 .vtitle{margin:0 auto;max-width:820px;width:100%;color:var(--text);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vtitle a{color:var(--amber)}
 
 /* ---------- bottom apps bar ---------- */
 .appsbar{flex:0 0 auto;margin:0 18px 8px;padding:10px 14px}
-.appbtn{flex:0 0 auto;width:172px;min-height:74px;border-radius:20px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-weight:600;font-size:16px;padding:10px}
+.appbtn{flex:0 0 auto;width:140px;min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-weight:600;font-size:14px;padding:8px}
 .appbtn:active{transform:scale(.97)}
+.appbtn:hover{border-color:var(--copper-lt)}
 
 /* ---------- stock ticker (bottom strip) ---------- */
 .tickerbar{flex:0 0 auto;margin:0 18px 12px;padding:7px 0;overflow:hidden;border-radius:16px}
@@ -137,19 +139,19 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 Montserrat,Inter,sans-serif}
 /* ---------- touch (coarse pointers: the TV touchscreen) ---------- */
 @media (pointer:coarse){
   body{font-size:18px}
-  .card{width:340px;min-height:112px;padding:16px}
-  .ncard b{font-size:17px}
-  .mcard b{font-size:18px}
-  .join{min-height:64px;font-size:18px;padding:0 28px;border-radius:16px}
-  .join.slim{min-height:52px}
-  .appbtn{width:196px;min-height:94px;font-size:18px}
-  .gear{width:56px;height:56px;font-size:26px}
+  .card{width:auto;min-height:88px;padding:12px}
+  .ncard b{font-size:15px}
+  .mcard b{font-size:16px}
+  .join{min-height:52px;font-size:16px;padding:0 22px;border-radius:14px}
+  .join.slim{min-height:44px}
+  .appbtn{width:156px;min-height:64px;font-size:15px}
+  .gear{width:48px;height:48px;font-size:22px}
   .clock{font-size:26px}
   .dateline{font-size:13px}
-  .ghost{min-height:52px;font-size:16px}
+  .ghost{min-height:44px;font-size:14px}
   #errBar{top:76px;font-size:17px}
 }
-@media (max-height:660px){ body{overflow:auto;height:auto;min-height:100dvh} .vwrap{max-height:30vh} }
+@media (max-height:660px),(max-width:900px){ body{overflow:auto;height:auto;min-height:100dvh} .page{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -173,19 +175,14 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 Montserrat,Inter,sans-serif}
 </div>
 
 <main class="page">
-  <section class="glass rowsec" aria-label="News">
+  <section class="glass colsec" aria-label="News">
     <div class="rowhead"><h2>News</h2><span class="tag" id="newsTag" hidden></span></div>
-    <div class="hscroll" id="newsList"></div>
+    <div class="vlist" id="newsList"></div>
   </section>
 
-  <section class="glass rowsec" aria-label="Meetings today">
+  <section class="glass colsec" aria-label="Meetings today">
     <div class="rowhead"><h2>Meetings today</h2><span class="tag" id="meetTag" hidden></span></div>
-    <div class="hscroll" id="meetList"></div>
-  </section>
-
-  <section class="glass vsec" aria-label="Reuters">
-    <div class="rowhead"><h2>Reuters</h2><span class="tag">reuters.com</span></div>
-    <div class="vwrap"><iframe id="reutersFrame" title="Reuters" src="/reuters" scrolling="yes"></iframe></div>
+    <div class="vlist" id="meetList"></div>
   </section>
 </main>
 
@@ -309,12 +306,20 @@ var TICKER_SYMBOLS = ["^OMXSPI","^GSPC","^DJI","^IXIC","AAPL","MSFT","NVDA","AMZ
 var tickerTimer;
 function tickerFetch(){
   if (window.__TICKER_DATA__) return Promise.resolve(window.__TICKER_DATA__);
-  if (typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
-  var u = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + encodeURIComponent(TICKER_SYMBOLS.join(",")) + "&fields=symbol,regularMarketPrice,regularMarketChangePercent";
-  var ctl = window.AbortController ? new AbortController() : null, tm = null;
-  var opt = { headers: { "Accept": "application/json" } };
-  if (ctl) { opt.signal = ctl.signal; tm = setTimeout(function(){ ctl.abort(); }, 9000); }
-  return fetch(u, opt).then(function(r){ return r.json(); }).finally(function(){ if (tm) clearTimeout(tm); });
+  /* primary: the bar PC fetches Yahoo itself (GET /api/ticker, cached 60 s server-side) -
+     a browser User-Agent is what Yahoo usually demands, and the bar PC has internet */
+  return api("/api/ticker").then(function(d){
+    if (d && d.quoteResponse) return d;
+    throw new Error("no ticker from the bar PC");
+  }).catch(function(){
+    /* fallback: direct client-side fetch */
+    if (typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+    var u = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + encodeURIComponent(TICKER_SYMBOLS.join(",")) + "&fields=symbol,regularMarketPrice,regularMarketChangePercent";
+    var ctl = window.AbortController ? new AbortController() : null, tm = null;
+    var opt = { headers: { "Accept": "application/json" } };
+    if (ctl) { opt.signal = ctl.signal; tm = setTimeout(function(){ ctl.abort(); }, 9000); }
+    return fetch(u, opt).then(function(r){ return r.json(); }).finally(function(){ if (tm) clearTimeout(tm); });
+  });
 }
 function renderTicker(data){
   var el = $("tickerTrack"); if (!el) return;
@@ -432,11 +437,6 @@ function join(m, btn){
     toast("Could not join \u2014 check the calendar connection");
   });
 }
-
-/* ---------- row 3: Reuters ---------- */
-/* The middle box is a same-origin iframe of /reuters: the bar PC fetches reuters.com itself
-   (reuters.com sends X-Frame-Options, so the TV cannot iframe it directly). No embedded video
-   players, no open-buttons. The server falls back to a Reuters RSS headline list if the fetch fails. */
 
 /* ---------- bottom row: local app buttons ---------- */
 var ALL_APPS = [], APPS_ERR = false;
