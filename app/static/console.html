@@ -56,7 +56,7 @@ h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;te
 #errBar .ghost{min-height:40px;font-size:14px}
 
 /* ---------- generic sections ---------- */
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px)}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
 .page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 18px}
 .rowsec{flex:0 0 auto;padding:12px 14px}
 .rowhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
@@ -66,7 +66,7 @@ h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;te
 .hscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
 
 /* ---------- cards (glass tiles, Hemvy style) ---------- */
-.card{flex:0 0 auto;scroll-snap-align:start;width:300px;min-height:94px;background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px);padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+.card{flex:0 0 auto;scroll-snap-align:start;width:300px;min-height:94px;background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);padding:12px 14px;display:flex;flex-direction:column;gap:5px}
 a.card{color:inherit;text-decoration:none}
 a.card:active{background:rgba(29,58,102,.65)}
 .card.err{border-color:var(--crit)}
@@ -91,7 +91,26 @@ a.card:active{background:rgba(29,58,102,.65)}
 /* ---------- bottom apps bar ---------- */
 .appsbar{flex:0 0 auto;margin:0 18px 12px;padding:10px 14px}
 .appbtn{flex:0 0 auto;width:172px;min-height:74px;border-radius:20px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-weight:600;font-size:18px;padding:10px}
-.appbtn:active{background:rgba(29,58,102,.65);transform:scale(.97)}
+.appbtn:active{transform:scale(.97)}
+
+/* ---------- liquid glass buttons (v1.25) ---------- */
+.gear,.ghost,.appbtn{
+  background:linear-gradient(165deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 42%,rgba(10,27,57,.38));
+  border:1px solid rgba(255,255,255,.26);
+  border-top-color:rgba(255,255,255,.5);
+  backdrop-filter:blur(28px) saturate(1.6);
+  -webkit-backdrop-filter:blur(28px) saturate(1.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -10px 18px rgba(255,255,255,.05),0 10px 26px rgba(2,8,20,.45);
+}
+.join{
+  background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.06) 40%,rgba(0,0,0,.10)),linear-gradient(180deg,var(--copper-lt),var(--copper));
+  border:1px solid rgba(255,255,255,.4);
+  border-top-color:rgba(255,255,255,.65);
+  backdrop-filter:blur(28px) saturate(1.6);
+  -webkit-backdrop-filter:blur(28px) saturate(1.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -12px 20px rgba(110,55,10,.28),0 10px 26px rgba(2,8,20,.45);
+}
+.gear:active,.ghost:active,.appbtn:active,.join:active{filter:brightness(1.18)}
 
 /* ---------- dialog + toast ---------- */
 dialog{background:rgba(12,24,48,.92);color:var(--text);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px);padding:20px;max-width:420px;width:calc(100vw - 40px)}
