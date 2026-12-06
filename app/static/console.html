@@ -86,7 +86,7 @@ h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em
 .colsec{min-height:0;padding:14px 16px;display:flex;flex-direction:column}
 .rowhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .tag{font:500 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 6px;white-space:nowrap}
-.vlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;display:flex;flex-direction:column;padding:0 2px 6px}
+.vlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 2px 6px} /* block layout like the original ul.news: flex+overflow+backdrop-filter can glitch on the TV */
 .vlist::-webkit-scrollbar{width:8px}
 .vlist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
 .vlist.autoscroll{scrollbar-width:none}
@@ -240,6 +240,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 (function(){
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
+var PAGE_VERSION = "1.39"; /* TV auto-reloads when the server version differs */
 var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
 
 function askPin(){
@@ -304,11 +305,14 @@ function hm(ts){ var d = new Date(ts); return ("0"+d.getHours()).slice(-2) + ":"
 /* ---------- clock + room name ---------- */
 function tick(){ var d = new Date(); $("clock").textContent = ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); var dl = $("dateLine"); if (dl) { try { dl.textContent = d.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" }); } catch (e) { dl.textContent = d.toDateString().slice(0, 10); } } }
 setInterval(tick, 10000); tick();
-api("/api/state").then(function(d){
-  clearErr("state");
+function checkServerVersion(d){
   if (d && d.room) { $("roomName").textContent = d.room; if (d.detail) $("roomDetail").textContent = d.detail; }
-  if (d && d.version) { var v = $("verTag"); v.hidden = false; v.textContent = "v" + d.version; }
-}).catch(function(e){ showErr("state", e); });
+  if (d && d.version) { var v = $("verTag"); v.hidden = false; v.textContent = "v" + d.version; if (d.version !== PAGE_VERSION) { location.reload(); return true; } }
+  return false;
+}
+api("/api/state").then(function(d){ clearErr("state"); checkServerVersion(d); }).catch(function(e){ showErr("state", e); });
+/* the TV browser keeps the old page in memory after a server restart: poll the server version and reload by itself */
+setInterval(function(){ api("/api/state").then(function(d){ checkServerVersion(d); }).catch(function(){}); }, 30000);
 
 /* ---------- Unsplash background ---------- */
 var FALLBACK_BG = "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1600&q=80&auto=format&fit=crop";
@@ -394,13 +398,13 @@ function loadNews(){
       stopNewsAuto();
       if (el.scrollHeight > el.clientHeight + 8) {
         el.classList.add("autoscroll");
-        var pos = 0;
+        var pos = 0, hold = 0;
         newsAuto = setInterval(function(){
           if (!el.isConnected) { stopNewsAuto(); return; }
-          pos += 2;
-          if (pos >= el.scrollHeight - el.clientHeight) pos = 0;
+          var max = el.scrollHeight - el.clientHeight;
+          if (pos >= max) { hold++; if (hold >= 30) { pos = 0; hold = 0; } } else { pos += 1; hold = 0; }
           el.scrollTop = pos;
-        }, 50);
+        }, 40);
       } else {
         el.classList.remove("autoscroll");
       }
