@@ -1,10 +1,10 @@
-: --- v7: calendar dump via curl (writes putte-cal-meetings.json + CAL/TODAY lines) ---
+: --- v9: calendar dump via curl ALWAYS runs (plain curl when no PIN; server with empty PIN accepts it) ---
 echo --- calendar (v7 curl) --- >> "%RPT%"
-if not "%PIN%"=="" (curl -k -s -m 12 -H "X-Putte-Pin: %PIN%" https://127.0.0.1:8770/api/meetings -o "%USERPROFILE%\Downloads\putte-cal-meetings.json" 2>>"%RPT%") else (echo no PIN in kastrup.env - cannot dump calendar >> "%RPT%")
+if not "%PIN%"=="" (curl -k -s -m 12 -H "X-Putte-Pin: %PIN%" https://127.0.0.1:8770/api/meetings -o "%USERPROFILE%\Downloads\putte-cal-meetings.json" 2>>"%RPT%") else (curl -k -s -m 12 https://127.0.0.1:8770/api/meetings -o "%USERPROFILE%\Downloads\putte-cal-meetings.json" 2>>"%RPT%")
 if exist "%USERPROFILE%\Downloads\putte-cal-meetings.json" (powershell -NoProfile -Command "$j=Get-Content -Raw ($env:USERPROFILE + '\Downloads\putte-cal-meetings.json') | ConvertFrom-Json; Write-Output ('CAL source=' + $j.source + ' ok=' + $j.ok + ' items=' + @($j.items).Count); $today=(Get-Date).Date; $n=0; foreach ($it in @($j.items)) { $ds=[datetime]$it.start; if ($ds.Date -eq $today) { $n++; Write-Output ('TODAY ' + $ds.ToString('HH:mm') + '-' + ([datetime]$it.end).ToString('HH:mm') + ' | ' + $it.title + ' | join=' + $it.joinUrl) } }; Write-Output ('TODAY count=' + $n); Write-Output '--- all items (first 25) ---'; @($j.items) | Select-Object -First 25 | ForEach-Object { Write-Output (([datetime]$_.start).ToString('yyyy-MM-dd HH:mm') + ' - ' + ([datetime]$_.end).ToString('HH:mm') + ' | ' + $_.title) }" >> "%RPT%" 2>&1) else (echo putte-cal-meetings.json MISSING - /api/meetings not answering >> "%RPT%")
 
 @echo off
-:: Putte-Setup.bat v6 - SELF-CONTAINED installer + doctor for Putte (ex-Kastrup) on the bar PC.
+:: Putte-Setup.bat v9 - SELF-CONTAINED installer + doctor for Putte (ex-Kastrup) on the bar PC.
 :: Double-click, confirm the UAC prompt, wait for "Done", press any key.
 :: v4 fixes the v3 crash ($pid is a read-only PS variable -> server block aborted before starting):
 ::     - renames it to $procid and wraps the whole server block in try/catch so the report always completes
@@ -126,7 +126,7 @@ set "PIN="
 powershell -NoProfile -Command "$m=Select-String -Path 'C:\kastrup\kastrup.env' -Pattern 'PIN' | Select-Object -Last 1; if ($m) { $v=$m.Line -replace '.*=',''; $v=$v.Trim().Replace([string][char]34,''); if ($v) { Write-Output $v } }" > "%TEMP%\putte-pin.txt" 2>nul
 set /p PIN=<"%TEMP%\putte-pin.txt"
 echo --- ticker (server-side /api/ticker via curl) --- >> "%RPT%"
-if not "%PIN%"=="" (curl -k -s -m 12 -H "X-Putte-Pin: %PIN%" https://127.0.0.1:8770/api/ticker -o "%USERPROFILE%\Downloads\putte-ticker.json" 2>>"%RPT%") else (echo no PIN found in kastrup.env >> "%RPT%")
+if not "%PIN%"=="" (curl -k -s -m 12 -H "X-Putte-Pin: %PIN%" https://127.0.0.1:8770/api/ticker -o "%USERPROFILE%\Downloads\putte-ticker.json" 2>>"%RPT%") else (curl -k -s -m 12 https://127.0.0.1:8770/api/ticker -o "%USERPROFILE%\Downloads\putte-ticker.json" 2>>"%RPT%")
 if exist "%USERPROFILE%\Downloads\putte-ticker.json" (type "%USERPROFILE%\Downloads\putte-ticker.json" >> "%RPT%") else (echo putte-ticker.json MISSING - /api/ticker not answering >> "%RPT%")
 if not "%PIN%"=="" (curl -k -s -m 8 -H "X-Putte-Pin: %PIN%" https://127.0.0.1:8770/api/state >> "%RPT%" 2>&1)
 
