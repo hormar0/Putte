@@ -424,9 +424,10 @@ function loadMeetings(){
 }
 function join(m, btn){
   if (btn) { btn.disabled = true; setTimeout(function(){ btn.disabled = false; }, 3000); }
-  if (m.joinUrl) window.open(m.joinUrl, "_blank", "noopener");
+  /* No browser tab here: /api/join makes the bar PC open the msteams:// deep link directly,
+     so the meeting goes straight into the Teams app - no "open Teams or web?" question. */
   api("/api/join", { id: m.id }).then(function(){
-    toast("Joining \u201C" + (m.title || "meeting") + "\u201D on the bar PC\u2026");
+    toast("Opening \u201C" + (m.title || "meeting") + "\u201D in Teams\u2026");
   }).catch(function(){
     toast("Could not join \u2014 check the calendar connection");
   });

@@ -41,7 +41,7 @@ import uuid
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.30"
+VERSION = "1.31"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -1422,6 +1422,30 @@ def teams_app_url(url):
         rest, TEAMS_PACKAGE, urllib.parse.quote(url, safe=""))
 
 
+def teams_deep_url(url):
+    """msteams:// deep link - Windows hands it straight to the Teams desktop app.
+    No browser tab, no 'open Teams or join on the web?' launcher question."""
+    u = urllib.parse.urlparse(url)
+    if u.scheme in ("http", "https") and u.netloc:
+        q = ("?" + u.query) if u.query else ""
+        f = ("#" + u.fragment) if u.fragment else ""
+        return "msteams://" + u.netloc + u.path + q + f
+    return url
+
+
+def open_teams_app(url, title=""):
+    """Bar PC: launch the msteams:// deep link via the Windows shell (ShellExecute).
+    Returns True when the OS accepted it; falls back to the TV-browser join on failure."""
+    deep = teams_deep_url(url)
+    try:
+        log("opening Teams app directly (msteams://): %s" % (title or url))
+        os.startfile(deep)
+        return True
+    except Exception as e:
+        log("msteams deep link failed (%s) - falling back to the TV browser" % e)
+        return False
+
+
 def web_join_url(url):
     """Open a meet-up link straight in the Teams web app, skipping the 'open the app?' launcher."""
     u = urllib.parse.urlparse(url)
@@ -2576,13 +2600,18 @@ def _command(text):
 
 
 def start_meeting(m):
-    """Bar: Teams joins on the TV browser. Tablet: returns the link that opens the Teams app."""
+    """Bar: opens the meeting straight in the Teams app (msteams:// deep link via the Windows
+    shell - no browser tab, no 'open Teams or web?' question); falls back to the TV browser.
+    Tablet: returns the link that opens the Teams app."""
     if MODE == "tablet":
         if m.get("demo") or not m.get("joinUrl"):
             raise PutteError("sample")
         log("opening Teams: %s" % m.get("title"))
         return {"open": teams_app_url(m["joinUrl"]), "title": m.get("title")}
     if m.get("joinUrl"):
+        if urllib.parse.urlparse(m["joinUrl"]).netloc.endswith(TEAMS_HOSTS):
+            if open_teams_app(m["joinUrl"], m.get("title") or ""):
+                return {"app": True, "title": m.get("title")}
         room.do("join", m["joinUrl"], m["title"], wait=False)
         room._set(phase="joining", title=m["title"])
     else:
