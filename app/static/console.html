@@ -7,75 +7,94 @@
 <title>Putte</title>
 <link rel="icon" href="/favicon.svg">
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@600;700;800&display=swap');
 :root{
-  --bg:#0A1B39; --bg2:#10254E; --card:#132B57; --line:rgba(243,238,228,.16);
-  --text:#F3EEE4; --muted:#A9B6CE; --amber:#E8A33D; --copper:#C97B3D;
+  --navy:#0A1B39; --copper:#C88A3E; --copper-lt:#E3B27A; --gold:#BFB182; --amber:#E9A94D; --dayglo:#F26A21;
+  --green:#5FBF8A; --warn:#E6A93C; --crit:#E8724A;
+  --glass:rgba(12,24,48,.54); --line:rgba(255,255,255,.14);
+  --text:#F5F7FA; --muted:#A9B6CE;
 }
 *{box-sizing:border-box}
 #bg{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center;filter:saturate(.85)}
 .scrim{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,27,57,.42),rgba(10,27,57,.8))}
-.credit{position:fixed;right:14px;bottom:8px;z-index:8;margin:0;font-size:11px;color:rgba(243,238,228,.55)}
+.credit{position:fixed;right:14px;bottom:8px;z-index:8;margin:0;font-size:11px;color:rgba(245,247,250,.55)}
 .credit a{color:inherit}
 html,body{margin:0;padding:0}
 body{
-  background:radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, var(--bg) 62%) fixed;
+  background:radial-gradient(120% 90% at 50% 0%, #1D3A66 0%, var(--navy) 62%) fixed;
   color:var(--text);
-  font:400 16px/1.4 system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  font:400 16px/1.45 Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
   height:100dvh; display:flex; flex-direction:column; overflow:hidden;
   touch-action:manipulation; -webkit-user-select:none; user-select:none;
 }
 button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
-h2{font:700 13px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
+h2{font:700 13px/1 Montserrat,Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
 
 /* ---------- top bar ---------- */
 .top{flex:0 0 auto;display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
-.logo{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:linear-gradient(180deg,var(--copper),#A85F2B);color:#fff;font-weight:800;align-self:center}
-#roomName{font:700 20px/1 system-ui,sans-serif;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.ringlogo{flex:0 0 auto}
+#roomName{font:700 20px/1 Montserrat,Inter,sans-serif;white-space:nowrap}
 #roomDetail{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clock{margin-left:auto;font:600 22px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--amber)}
-.gear{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:21px;line-height:1}
+.motto{font:italic 500 15px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold);white-space:nowrap}
+.clock{margin-left:auto;font:600 22px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--amber)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.dot.ok{background:var(--green)}
+.dot.warn{background:var(--warn)}
+.dot.crit{background:var(--crit);box-shadow:0 0 8px var(--crit)}
+.gear{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-size:21px;line-height:1}
+
+/* ---------- permanent error bar (always in the DOM, toggled) ---------- */
+#errBar{position:fixed;top:66px;left:18px;right:18px;z-index:20;display:flex;gap:12px;align-items:center;
+  padding:10px 16px;border-radius:16px;background:rgba(60,20,14,.72);border:1px solid var(--crit);
+  backdrop-filter:blur(22px);color:var(--text);font-size:15px}
+#errBar[hidden]{display:none}
+#errMsg{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#errBar .join.slim{min-height:40px;padding:0 18px;font-size:14px}
+#errBar .ghost{min-height:40px;font-size:14px}
 
 /* ---------- generic sections ---------- */
-.glass{background:rgba(19,43,87,.55);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(6px)}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px)}
 .page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 18px}
 .rowsec{flex:0 0 auto;padding:12px 14px}
 .rowhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.tag{font:600 12px/1 system-ui,sans-serif;color:var(--amber);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.tag{font:600 12px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--amber);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 .hscroll{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 8px;scroll-snap-type:x proximity}
 .hscroll::-webkit-scrollbar{height:8px}
-.hscroll::-webkit-scrollbar-thumb{background:rgba(243,238,228,.2);border-radius:99px}
+.hscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
 
-/* ---------- cards ---------- */
-.card{flex:0 0 auto;scroll-snap-align:start;width:300px;min-height:94px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+/* ---------- cards (glass tiles, Hemvy style) ---------- */
+.card{flex:0 0 auto;scroll-snap-align:start;width:300px;min-height:94px;background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px);padding:12px 14px;display:flex;flex-direction:column;gap:5px}
 a.card{color:inherit;text-decoration:none}
-a.card:active{background:#1A3568}
+a.card:active{background:rgba(29,58,102,.65)}
+.card.err{border-color:var(--crit)}
+.card.err b{color:#F2B8A0}
 .ncard b{font-weight:400;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ncard small{color:var(--muted);margin-top:auto}
-.mcard .when{font:600 14px/1 ui-monospace,Menlo,monospace;color:var(--amber)}
+.mcard .when{font:600 14px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--amber)}
 .mcard b{font-weight:400;font-size:16px;line-height:1.25}
 .mcard small{color:var(--muted)}
-.join{margin-top:auto;align-self:flex-start;background:linear-gradient(180deg,var(--copper),#A85F2B);border:0;border-radius:12px;color:#fff;font-weight:700;padding:0 20px;min-height:48px;display:inline-flex;align-items:center;gap:8px}
+.join{margin-top:auto;align-self:flex-start;background:linear-gradient(180deg,var(--copper-lt),var(--copper));border:0;border-radius:14px;color:var(--navy);font-weight:700;padding:0 20px;min-height:48px;display:inline-flex;align-items:center;gap:8px}
 .join:active{transform:scale(.96)}
 .join:disabled{opacity:.6}
-.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;min-height:42px;padding:0 14px;color:var(--text)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:14px;min-height:42px;padding:0 14px;color:var(--text)}
 
 /* ---------- video box ---------- */
 .vsec{flex:1 1 auto;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.vwrap{position:relative;width:100%;max-width:820px;aspect-ratio:16/9;max-height:34vh;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.vwrap{position:relative;width:100%;max-width:820px;aspect-ratio:16/9;max-height:34vh;margin:0 auto;background:#fff;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
 .vwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vtitle{margin:0 auto;max-width:820px;width:100%;color:var(--text);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vtitle a{color:var(--amber)}
 
 /* ---------- bottom apps bar ---------- */
 .appsbar{flex:0 0 auto;margin:0 18px 12px;padding:10px 14px}
-.appbtn{flex:0 0 auto;width:150px;min-height:64px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:16px;padding:8px}
-.appbtn:active{background:#1A3568;transform:scale(.97)}
+.appbtn{flex:0 0 auto;width:150px;min-height:64px;border-radius:20px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-weight:600;font-size:16px;padding:8px}
+.appbtn:active{background:rgba(29,58,102,.65);transform:scale(.97)}
 
 /* ---------- dialog + toast ---------- */
-dialog{background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:420px;width:calc(100vw - 40px)}
+dialog{background:rgba(12,24,48,.92);color:var(--text);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px);padding:20px;max-width:420px;width:calc(100vw - 40px)}
 dialog::backdrop{background:rgba(4,10,24,.6)}
-dialog h3{margin:0 0 12px;font-size:19px}
+dialog h3{margin:0 0 12px;font:700 19px/1.2 Montserrat,Inter,sans-serif}
 .pick{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:16px}
 .pick input{width:22px;height:22px;accent-color:var(--copper)}
 .dlgbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
@@ -88,11 +107,13 @@ dialog h3{margin:0 0 12px;font-size:19px}
   .card{width:340px;min-height:112px;padding:16px}
   .ncard b{font-size:17px}
   .mcard b{font-size:18px}
-  .join{min-height:64px;font-size:18px;padding:0 28px;border-radius:14px}
+  .join{min-height:64px;font-size:18px;padding:0 28px;border-radius:16px}
+  .join.slim{min-height:52px}
   .appbtn{width:176px;min-height:84px;font-size:17px}
   .gear{width:56px;height:56px;font-size:26px}
   .clock{font-size:26px}
   .ghost{min-height:52px;font-size:16px}
+  #errBar{top:76px;font-size:17px}
 }
 @media (max-height:660px){ body{overflow:auto;height:auto;min-height:100dvh} .vwrap{max-height:30vh} }
 </style>
@@ -100,10 +121,22 @@ dialog h3{margin:0 0 12px;font-size:19px}
 <body>
 <div id="bg"></div><div class="scrim"></div><p class="credit" id="bgCredit" hidden></p>
 <header class="top">
-  <div class="brand"><span class="logo">P</span><span id="roomName">Putte</span><small id="roomDetail"></small><span class="tag" id="verTag" hidden></span></div>
+  <div class="brand">
+    <svg class="ringlogo" viewBox="0 0 108 108" width="34" height="34" aria-hidden="true"><circle cx="54" cy="54" r="27" fill="#33E9A94D"/><circle cx="54" cy="54" r="22" fill="none" stroke="#C88A3E" stroke-width="5.5"/><circle cx="54" cy="50.5" r="3.5" fill="#E3B27A"/></svg>
+    <span id="roomName">Putte</span><small id="roomDetail"></small><span class="tag" id="verTag" hidden></span>
+    <span class="motto">Svara alltid.</span>
+  </div>
+  <span id="connDot" class="dot warn" title="Connection to the bar PC"></span>
   <div class="clock" id="clock">--:--</div>
   <button class="gear" id="gearBtn" type="button" aria-label="Choose apps">⚙</button>
 </header>
+
+<div id="errBar" hidden role="alert">
+  <span class="dot crit"></span>
+  <span id="errMsg"></span>
+  <button class="ghost" id="errPin" type="button" hidden>Enter PIN</button>
+  <button class="join slim" id="errRetry" type="button">Retry</button>
+</div>
 
 <main class="page">
   <section class="glass rowsec" aria-label="News">
@@ -123,14 +156,14 @@ dialog h3{margin:0 0 12px;font-size:19px}
 </main>
 
 <footer class="glass appsbar" aria-label="Apps">
-  <div class="rowhead"><h2>Apps</h2><button class="ghost" id="appsEdit" type="button">Customize</button></div>
+  <div class="rowhead"><h2>Apps</h2><button class="ghost" id="appsEdit" type="button">Customize</button><span class="motto" style="margin-left:auto">Alltid startklar</span></div>
   <div class="hscroll" id="appsList"></div>
 </footer>
 
 <dialog id="pinDlg">
   <h3>Putte PIN</h3>
   <p style="color:var(--muted);font-size:14px;margin:0 0 10px">Enter the PIN from kastrup.env to connect this screen to the bar PC.</p>
-  <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0A1B39;color:var(--text);font-size:18px">
+  <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--navy);color:var(--text);font-size:18px">
   <div class="dlgbtns"><button class="join" id="pinOk" type="button" style="min-height:52px">Connect</button></div>
 </dialog>
 <dialog id="appPick">
@@ -161,6 +194,28 @@ function pinOk(){
   $("pinDlg").close();
   loadNews(); loadMeetings(); loadApps(); loadBackground();
 }
+
+/* ---------- PERMANENT error handling: errBar + connDot are always in the DOM ---------- */
+var errFlags = { state:false, news:false, meetings:false, apps:false };
+function renderErr(){
+  var any = errFlags.state || errFlags.news || errFlags.meetings || errFlags.apps;
+  $("errBar").hidden = !any;
+  $("connDot").className = "dot " + (any ? "crit" : "ok");
+}
+function showErr(part, e){
+  errFlags[part] = true;
+  $("errMsg").textContent = e && e.pin ? "PIN required to reach the bar PC" : ("Cannot reach the bar PC - " + part + " failed");
+  $("errPin").hidden = !(e && e.pin);
+  renderErr();
+}
+function clearErr(part){ errFlags[part] = false; renderErr(); }
+$("errRetry").addEventListener("click", function(){ loadAll(); });
+$("errPin").addEventListener("click", function(){ askPin(); });
+window.addEventListener("offline", function(){ showErr("news", null); $("errMsg").textContent = "This screen is offline"; });
+window.addEventListener("online", function(){ loadAll(); });
+/* auto-retry every 20 s while the error bar is visible */
+setInterval(function(){ if (!$("errBar").hidden) loadAll(); }, 20000);
+
 var SLOW = { "/api/join": 30000, "/api/launch": 30000, "/api/ms365/signin": 25000 };
 function api(path, body){
   if (window.__PUTTE_API__) return Promise.resolve(window.__PUTTE_API__(path, body));
@@ -190,9 +245,10 @@ function hm(ts){ var d = new Date(ts); return ("0"+d.getHours()).slice(-2) + ":"
 function tick(){ var d = new Date(); $("clock").textContent = ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
 setInterval(tick, 10000); tick();
 api("/api/state").then(function(d){
+  clearErr("state");
   if (d && d.room) { $("roomName").textContent = d.room; if (d.detail) $("roomDetail").textContent = d.detail; }
   if (d && d.version) { var v = $("verTag"); v.hidden = false; v.textContent = "v" + d.version; }
-}).catch(function(){});
+}).catch(function(e){ showErr("state", e); });
 
 /* ---------- Unsplash background ---------- */
 function loadBackground(){
@@ -216,6 +272,7 @@ var newsTimer;
 function loadNews(){
   clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 300000);
   return api("/api/news").then(function(d){
+    clearErr("news");
     var feeds = (d && d.feeds) || [], all = [];
     feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push({ title: it.title, link: it.link, published: it.published, feed: f.name }); }); });
     all.sort(function(a,b){ return (b.published || 0) - (a.published || 0); });
@@ -233,7 +290,8 @@ function loadNews(){
     }
     var tag = $("newsTag"); tag.hidden = false; tag.textContent = all.length + " headlines";
   }).catch(function(e){
-    $("newsList").innerHTML = '<div class="card ncard"><b>News unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+    showErr("news", e);
+    $("newsList").innerHTML = '<div class="card ncard err"><b>News unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
   });
 }
 
@@ -243,6 +301,7 @@ function joinable(m){ return !m.allDay && (m.joinUrl || m.demo) && new Date(m.en
 function loadMeetings(){
   clearTimeout(meetTimer); meetTimer = setTimeout(loadMeetings, 60000);
   return api("/api/meetings").then(function(d){
+    clearErr("meetings");
     var now = new Date();
     var items = ((d && d.items) || []).filter(function(m){ return !m.allDay; })
       .sort(function(a,b){ return new Date(a.start) - new Date(b.start); });
@@ -255,6 +314,7 @@ function loadMeetings(){
       var src = d && d.source, err = d && (d.error || (d.ok === false ? { code: "failed", message: "request failed" } : null));
       var needConnect = !!err || src === "signin" || src === "none";
       if (err) {
+        c.className = "card mcard err";
         b.textContent = "Calendar not available";
         sm.textContent = (err && (err.message || err.code)) || "error";
       } else if (src === "signin" || src === "none") {
@@ -292,7 +352,8 @@ function loadMeetings(){
     var tag = $("meetTag"); tag.hidden = false;
     tag.textContent = live ? live + " live now" : (items.length ? items.length + " today" : ((d && d.error) ? "calendar error" : ((d && d.source) || "")));
   }).catch(function(e){
-    $("meetList").innerHTML = '<div class="card mcard"><span class="when">Calendar</span><b>Calendar unavailable</b><small>' + (e && e.pin ? "PIN required - enter it in the PIN dialog" : "could not reach the bar PC") + '</small></div>';
+    showErr("meetings", e);
+    $("meetList").innerHTML = '<div class="card mcard err"><span class="when">Calendar</span><b>Calendar unavailable</b><small>' + (e && e.pin ? "PIN required - enter it in the PIN dialog" : "could not reach the bar PC") + '</small></div>';
   });
 }
 function join(m, btn){
@@ -305,7 +366,7 @@ function join(m, btn){
   });
 }
 
-/* ---------- row 3: Reuters box (link to reuters.com, no YouTube) ---------- */
+/* ---------- row 3: Reuters box (embedded reuters.com, no YouTube) ---------- */
 
 /* ---------- bottom row: local app buttons ---------- */
 var ALL_APPS = [], APPS_ERR = false;
@@ -333,12 +394,14 @@ function renderApps(){
 }
 function loadApps(){
   return api("/api/apps").then(function(d){
+    clearErr("apps");
     ALL_APPS = (d && d.apps) || [];
     APPS_ERR = false;
     renderApps();
   }).catch(function(e){
     APPS_ERR = true;
-    $("appsList").innerHTML = '<div class="card" style="width:auto"><b>Apps unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+    showErr("apps", e);
+    $("appsList").innerHTML = '<div class="card err" style="width:auto"><b>Apps unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
   });
 }
 function openPick(){
@@ -366,7 +429,8 @@ $("pickSave").addEventListener("click", function(){
 });
 
 /* ---------- start ---------- */
-loadNews(); loadMeetings(); loadApps(); loadBackground();
+function loadAll(){ loadNews(); loadMeetings(); loadApps(); loadBackground(); }
+loadAll();
 document.addEventListener("visibilitychange", function(){
   if (!document.hidden) { loadNews(); loadMeetings(); }
 });
