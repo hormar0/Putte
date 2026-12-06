@@ -89,9 +89,22 @@ a.card:active{background:rgba(29,58,102,.65)}
 .vtitle a{color:var(--amber)}
 
 /* ---------- bottom apps bar ---------- */
-.appsbar{flex:0 0 auto;margin:0 18px 12px;padding:10px 14px}
+.appsbar{flex:0 0 auto;margin:0 18px 8px;padding:10px 14px}
 .appbtn{flex:0 0 auto;width:172px;min-height:74px;border-radius:20px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(22px);font-weight:600;font-size:16px;padding:10px}
 .appbtn:active{transform:scale(.97)}
+
+/* ---------- stock ticker (bottom strip) ---------- */
+.tickerbar{flex:0 0 auto;margin:0 18px 12px;padding:7px 0;overflow:hidden;border-radius:16px}
+.ticker{display:inline-flex;gap:34px;white-space:nowrap;padding-left:18px;animation:tickmove 45s linear infinite;will-change:transform}
+@keyframes tickmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tk{font:600 14px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--text)}
+.tk b{color:var(--amber);font-weight:600;margin-right:6px}
+.tk i{font-style:normal;margin-left:6px}
+.tk .up{color:var(--green)}
+.tk .down{color:var(--crit)}
+.reuters-open{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:rgba(6,14,32,.78);min-height:44px}
+.rowhead a.tag{text-decoration:none;color:var(--amber)}
+@media (pointer:coarse){ .tickerbar{padding:9px 0} .tk{font-size:16px} }
 
 /* ---------- liquid glass buttons (v1.25) ---------- */
 .gear,.ghost,.appbtn{
@@ -172,8 +185,8 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 Montserrat,Inter,sans-serif}
   </section>
 
   <section class="glass vsec" aria-label="Reuters">
-    <div class="rowhead"><h2>Reuters</h2><span class="tag">reuters.com</span></div>
-    <div class="vwrap"><iframe id="reutersFrame" title="Reuters main page" src="https://www.reuters.com" scrolling="yes"></iframe></div>
+    <div class="rowhead"><h2>Reuters</h2><a class="tag" href="https://www.reuters.com" target="_blank" rel="noopener">reuters.com ↗</a></div>
+    <div class="vwrap"><iframe id="reutersFrame" title="Reuters main page" src="https://www.reuters.com" scrolling="yes"></iframe><button class="ghost reuters-open" id="reutersOpen" type="button">Open reuters.com ↗</button></div>
   </section>
 </main>
 
@@ -181,6 +194,8 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 Montserrat,Inter,sans-serif}
   <div class="rowhead"><h2>Apps</h2><button class="ghost" id="appsEdit" type="button">Customize</button><span class="motto" style="margin-left:auto">Alltid startklar</span></div>
   <div class="hscroll" id="appsList"></div>
 </footer>
+
+<div class="glass tickerbar" aria-label="Stock ticker"><div class="ticker" id="tickerTrack"></div></div>
 
 <dialog id="pinDlg">
   <h3>Putte PIN</h3>
@@ -288,6 +303,35 @@ function loadBackground(){
       a.target = "_blank"; a.rel = "noopener"; a.textContent = s.photographer; cr.appendChild(a);
     }
   }).catch(function(){ setBg(FALLBACK_BG); });
+}
+
+/* ---------- bottom stock ticker ---------- */
+var TICKER_SYMBOLS = ["^OMXSPI","^GSPC","^DJI","^IXIC","AAPL","MSFT","NVDA","AMZN","TSLA","META","GOOGL","AMD","EURSEK=X","USDSEK=X"];
+var tickerTimer;
+function tickerFetch(){
+  if (window.__TICKER_DATA__) return Promise.resolve(window.__TICKER_DATA__);
+  if (typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+  var u = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + encodeURIComponent(TICKER_SYMBOLS.join(",")) + "&fields=symbol,regularMarketPrice,regularMarketChangePercent";
+  var ctl = window.AbortController ? new AbortController() : null, tm = null;
+  var opt = { headers: { "Accept": "application/json" } };
+  if (ctl) { opt.signal = ctl.signal; tm = setTimeout(function(){ ctl.abort(); }, 9000); }
+  return fetch(u, opt).then(function(r){ return r.json(); }).finally(function(){ if (tm) clearTimeout(tm); });
+}
+function renderTicker(data){
+  var el = $("tickerTrack"); if (!el) return;
+  var list = (data && data.quoteResponse && data.quoteResponse.result) || [];
+  if (!list.length) { el.innerHTML = '<span class="tk"><b>Ticker</b> quotes unavailable right now</span>'; return; }
+  var html = "";
+  list.forEach(function(q){
+    var chg = q.regularMarketChangePercent, cls = chg == null ? "" : (chg >= 0 ? "up" : "down");
+    var sign = chg == null ? "" : (chg >= 0 ? "+" : "");
+    html += '<span class="tk"><b>' + (q.symbol || "?") + '</b>' + (q.regularMarketPrice != null ? q.regularMarketPrice.toFixed(2) : "-") + (chg != null ? '<i class="' + cls + '">' + sign + chg.toFixed(2) + "%</i>" : "") + "</span>";
+  });
+  el.innerHTML = html + html; /* duplicated for a seamless loop */
+}
+function loadTicker(){
+  clearTimeout(tickerTimer); tickerTimer = setTimeout(loadTicker, 60000);
+  return tickerFetch().then(renderTicker).catch(function(){ renderTicker(null); });
 }
 
 /* ---------- row 1: news (one horizontal row) ---------- */
@@ -442,6 +486,7 @@ function openPick(){
 $("pinOk").addEventListener("click", pinOk);
 $("pinIn").addEventListener("keydown", function(e){ if (e.key === "Enter") pinOk(); });
 $("gearBtn").addEventListener("click", openPick);
+$("reutersOpen").addEventListener("click", function(){ window.open("https://www.reuters.com", "_blank", "noopener"); });
 $("appsEdit").addEventListener("click", openPick);
 $("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
 $("pickSave").addEventListener("click", function(){
@@ -452,7 +497,7 @@ $("pickSave").addEventListener("click", function(){
 });
 
 /* ---------- start ---------- */
-function loadAll(){ loadNews(); loadMeetings(); loadApps(); loadBackground(); }
+function loadAll(){ loadNews(); loadMeetings(); loadApps(); loadBackground(); loadTicker(); }
 loadAll();
 document.addEventListener("visibilitychange", function(){
   if (!document.hidden) { loadNews(); loadMeetings(); }
