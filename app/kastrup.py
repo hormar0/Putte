@@ -41,7 +41,7 @@ import uuid
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.21"
+VERSION = "1.30"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -1222,6 +1222,47 @@ def news_payload():
         feeds.append(feed)
     _news_cache.update(at=time.time(), feeds=feeds)
     return feeds
+
+
+_reuters_cache = {"at": 0.0, "html": ""}
+
+
+def reuters_page():
+    """reuters.com fetched BY THE BAR PC and served same-origin at /reuters, so the TV can frame it
+    (reuters.com itself sends X-Frame-Options and refuses direct iframing). Cached 5 min.
+    Fallback when the fetch fails: a simple Reuters headline list from the RSS we already parse."""
+    if time.time() - _reuters_cache["at"] < 300 and _reuters_cache["html"]:
+        return _reuters_cache["html"]
+    try:
+        req = urllib.request.Request("https://www.reuters.com/",
+                                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Putte/" + VERSION})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            html = r.read().decode("utf-8", "replace")
+        base_tag = "<base href=\"https://www.reuters.com/\">"
+        if re.search(r"(?i)<head[^>]*>", html):
+            html = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + base_tag, html, count=1)
+        else:
+            html = "<!doctype html><html><head>" + base_tag + "</head><body>" + html + "</body></html>"
+        _reuters_cache.update(at=time.time(), html=html)
+        return html
+    except Exception:
+        pass
+    items = []
+    try:
+        for f in news_payload():
+            if f.get("id") == "reuters" or "reuters" in (f.get("name") or "").lower():
+                items = f.get("items") or []
+                break
+    except Exception:
+        items = []
+    rows = "".join("<li><a href='%s' target='_blank' rel='noopener'>%s</a></li>" % (
+        (it.get("link") or "#"), (it.get("title") or "").replace("&", "&amp;").replace("<", "&lt;")) for it in items[:12])
+    fb = ("<!doctype html><html><head><meta charset='utf-8'><base target='_blank'>"
+          "<style>body{font:16px/1.5 system-ui,sans-serif;background:#0A1B39;color:#F5F7FA;padding:18px}"
+          "a{color:#E9A94D}h1{font-size:20px;color:#C88A3E}</style></head>"
+          "<body><h1>Reuters</h1><ul>" + rows + "</ul></body></html>")
+    _reuters_cache.update(at=time.time(), html=fb)
+    return fb
 
 
 def meet_now_url():
@@ -3018,6 +3059,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._file(path[1:])
             if path.startswith("/bg/"):
                 return self._bg_photo(path)
+            if path == "/reuters":
+                return self._send(200, reuters_page().encode("utf-8"), "text/html; charset=utf-8")
             if path == "/api/ping":
                 return self._json({"ok": True, "pin": bool(PIN), "version": VERSION, "mode": MODE, "room": ROOM})
             if not path.startswith("/api/"):
