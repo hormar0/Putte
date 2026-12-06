@@ -18,6 +18,7 @@ import collections
 import datetime as dt
 import errno
 import http.server
+import http.cookiejar
 import ipaddress
 import json
 import logging
@@ -41,7 +42,7 @@ import uuid
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.34"
+VERSION = "1.35"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -1226,28 +1227,122 @@ def news_payload():
 
 _ticker_cache = {"at": 0.0, "data": None}
 TICKER_SYMBOLS = "^OMXSPI,^GSPC,^DJI,^IXIC,AAPL,MSFT,NVDA,AMZN,TSLA,META,GOOGL,AMD,EURSEK=X,USDSEK=X"
+_TICKER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Putte/" + VERSION)
+# Yahoo symbol -> Stooq symbol (stocks/indices); the two SEK FX pairs come from Frankfurter
+_STOOQ_MAP = {
+    "^OMXSPI": "^omxspi", "^GSPC": "^spx", "^DJI": "^dji", "^IXIC": "^ixic",
+    "AAPL": "aapl.us", "MSFT": "msft.us", "NVDA": "nvda.us", "AMZN": "amzn.us",
+    "TSLA": "tsla.us", "META": "meta.us", "GOOGL": "googl.us", "AMD": "amd.us",
+}
+
+
+def _http_json(opener, url, timeout=12):
+    req = urllib.request.Request(url, headers={"User-Agent": _TICKER_UA, "Accept": "application/json"})
+    with opener.open(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _yahoo_quotes():
+    """Yahoo v7 quote WITH cookie+crumb. Since 2023 Yahoo 401s plain v7 requests,
+    so grab a cookie from fc.yahoo.com, then a crumb, then call v7 with both."""
+    cj = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    try:
+        op.open(urllib.request.Request("https://fc.yahoo.com/", headers={"User-Agent": _TICKER_UA}), timeout=8).read()
+    except Exception:
+        pass  # fc.yahoo.com answers 404 - the cookie is still set on that response
+    host = "https://query1.finance.yahoo.com"
+    crumb = ""
+    for base in ("https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"):
+        try:
+            crumb = op.open(urllib.request.Request(base + "/v1/test/getcrumb",
+                             headers={"User-Agent": _TICKER_UA}), timeout=8).read().decode("utf-8").strip()
+            if crumb:
+                host = base
+                break
+        except Exception as e:
+            log("ticker getcrumb failed on %s: %s" % (base, e))
+    url = (host + "/v7/finance/quote?symbols=" + urllib.parse.quote(TICKER_SYMBOLS)
+           + "&fields=symbol,regularMarketPrice,regularMarketChangePercent")
+    if crumb:
+        url += "&crumb=" + urllib.parse.quote(crumb)
+    return _http_json(op, url, 12)
+
+
+def _stooq_quotes():
+    """Stooq free JSON quotes for the stock/index symbols (no key, plain GET)."""
+    syms = [s for s in TICKER_SYMBOLS.split(",") if s in _STOOQ_MAP]
+    if not syms:
+        return []
+    url = ("https://stooq.com/q/l/?s=" + urllib.parse.quote(",".join(_STOOQ_MAP[s] for s in syms))
+           + "&f=sd2t2ohlcv&h&e=json")
+    op = urllib.request.build_opener()
+    data = _http_json(op, url, 12)
+    by_lower = {}
+    for it in (data.get("symbols") or []):
+        by_lower[str(it.get("symbol", "")).lower()] = it
+    out = []
+    for s in syms:
+        it = by_lower.get(_STOOQ_MAP[s].lower())
+        if not it:
+            continue
+        try:
+            close = float(it.get("close"))
+        except Exception:
+            continue
+        chg = None
+        try:
+            o = float(it.get("open"))
+            if o:
+                chg = (close - o) / o * 100.0
+        except Exception:
+            pass
+        out.append({"symbol": s, "regularMarketPrice": close, "regularMarketChangePercent": chg})
+    return out
+
+
+def _fx_quotes():
+    """SEK FX rates from Frankfurter (free, no key): USDSEK and EURSEK."""
+    out = []
+    op = urllib.request.build_opener()
+    try:
+        usd = _http_json(op, "https://api.frankfurter.dev/v1/latest?base=USD&symbols=SEK", 10)
+        out.append({"symbol": "USDSEK=X", "regularMarketPrice": float(usd["rates"]["SEK"]), "regularMarketChangePercent": None})
+        eur = _http_json(op, "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=SEK", 10)
+        out.append({"symbol": "EURSEK=X", "regularMarketPrice": float(eur["rates"]["SEK"]), "regularMarketChangePercent": None})
+    except Exception as e:
+        log("ticker fx failed: %s" % e)
+    return out
 
 
 def ticker_payload():
-    """Stock quotes fetched BY THE BAR PC from Yahoo Finance (with a browser User-Agent, which
-    Yahoo usually demands). Cached 60 s. Empty result on failure so the page shows its fallback."""
+    """Quotes fetched BY THE BAR PC (the TV page just reads /api/ticker).
+    Primary: Yahoo v7 with cookie+crumb (plain v7 gets 401). Fallback: Stooq (stocks/indices)
+    + Frankfurter (SEK FX). Cached 60 s; keeps last good payload on total failure."""
     if time.time() - _ticker_cache["at"] < 60 and _ticker_cache["data"] is not None:
         return _ticker_cache["data"]
-    empty = {"quoteResponse": {"result": [], "error": None}}
+    result, src = [], ""
     try:
-        url = ("https://query1.finance.yahoo.com/v7/finance/quote?symbols="
-               + urllib.parse.quote(TICKER_SYMBOLS)
-               + "&fields=symbol,regularMarketPrice,regularMarketChangePercent")
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36 Putte/" + VERSION,
-            "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            data = json.loads(r.read().decode("utf-8"))
-        if not (data and data.get("quoteResponse")):
-            data = empty
+        d = _yahoo_quotes()
+        result = [q for q in (((d or {}).get("quoteResponse") or {}).get("result") or [])
+                  if q.get("regularMarketPrice") is not None]
+        if result:
+            src = "yahoo"
     except Exception as e:
-        log("ticker fetch failed: %s" % e)
-        data = _ticker_cache["data"] or empty
+        log("ticker yahoo failed: %s" % e)
+    if not result:
+        try:
+            result = _stooq_quotes() + _fx_quotes()
+            if result:
+                src = "stooq+fx"
+        except Exception as e:
+            log("ticker fallback failed: %s" % e)
+    if not result:
+        log("ticker: all quote sources empty")
+        data = _ticker_cache["data"] or {"quoteResponse": {"result": [], "error": None}}
+    else:
+        data = {"quoteResponse": {"result": result, "error": None}, "source": src}
     _ticker_cache.update(at=time.time(), data=data)
     return data
 
