@@ -78,3 +78,9 @@ The console says what happened and what to do, with a button for it (Sign in, Op
 
 ## Where things are
 `data/putte.log` — what happened. `putte.env` — room settings. The Teams button selectors (bar mode) sit at the top of the Teams section in `putte.py`.
+
+## Source code (this repo)
+- `app/` — the Putte app code: `kastrup.py` (the room console view: today's meetings with Join, console iframe), `ms365_setup.py` (MS365 device-flow sign-in), `icsfeed.py` (published Outlook/Google .ics calendar reader). The same room view also exists as the **Kastrup** tab in Hemvy.
+- Root installers: `Install_Putte.bat` / `putte_install.ps1` (Windows PC by the TV), `putte-tablet-install.sh` / `setup_tablet.sh` / `start_tablet.sh` (tablet console), `install_linux.sh`.
+- `MEMORY.md` — the full memory dump about Putte only: what it is, ports, env keys, update flow, house rules.
+- Building a release: zip the `app/` contents plus `putte.py` and `putte.env.example` as **Putte.zip** (never include `putte.env`, `data/`, or tokens).
