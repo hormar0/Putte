@@ -30,3 +30,10 @@ product (the private dashboard); this file is ONLY about Putte.
 ## Ports / addresses
 - Console on the PC: **https://localhost:8770** (settings page; "Putte settings.url" on the desktop). LAN: `http://<pc-ip>:8770` — the tablet opens this.
 - Hemvy dashboard (different app): port 8765.
+
+## Who is Putte
+Putte is named after **Eric Horning, Martin Horning's father** — "Putte" was his
+nickname. The meeting room (Kastrup) and the console app carry his name. Origin story:
+at Eric's memorial, the opening words included a poem about a light going out and
+Cat Stevens' line that the songbird can sing on even while it is still dark — exactly
+how Eric himself sang. (Full eulogy PDF is kept privately, NOT in this public repo.)
