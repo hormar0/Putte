@@ -81,9 +81,17 @@ h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em
 /* glass panels */
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 18px 50px rgba(3,8,20,.45)}
 
-/* main: 2 vertical columns */
-.page{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+/* main: one tab bar + one visible panel */
+.page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.tabbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px}
+.tabbtn{flex:1 1 auto;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 14px/1 var(--head);white-space:nowrap}
+.tabbtn.on{background:linear-gradient(180deg,var(--copper2),var(--copper));color:#1B1206;border-color:rgba(255,255,255,.4)}
+.tabbtn:active{filter:brightness(1.12)}
+.tabpanel{display:none}
+.tabpanel.on{display:flex}
 .colsec{min-height:0;padding:14px 16px;display:flex;flex-direction:column}
+.split{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.subsec{min-height:0;display:flex;flex-direction:column}
 .rowhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .tag{font:500 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 6px;white-space:nowrap}
 .vlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 2px 6px} /* block layout like the original ul.news: flex+overflow+backdrop-filter can glitch on the TV */
@@ -103,6 +111,14 @@ a.card:active{background:rgba(255,255,255,.05)}
 .mcard .when{flex:0 0 96px;font:500 14px/1 var(--mono);color:var(--copper2)}
 .mcard b{flex:1 1 auto;min-width:0;font:600 15px/1.3 var(--body)}
 .mcard small{flex:0 0 auto;color:var(--muted);font-size:13px}
+.tcard{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);border-radius:0;padding:10px 2px;color:inherit;text-decoration:none}
+.tcard .prio{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.tcard .prio.p1{background:var(--crit)} .tcard .prio.p2{background:var(--warn)} .tcard .prio.p3{background:var(--amber)} .tcard .prio.p4{background:var(--good)}
+.tcard b{flex:1 1 auto;min-width:0;font:400 15px/1.4 var(--body)}
+.tcard small{flex:0 0 auto;font:500 11.5px/1.4 var(--mono);color:var(--muted)}
+a.tcard:hover b,a.tcard:active b{color:var(--copper2)}
+.gcard{border-top:1px solid var(--line);border-radius:0;padding:10px 2px}
+.gcard b{display:block;font:500 15px/1.45 var(--body)}
 .card.err{background:rgba(232,114,74,.08);border:1px solid rgba(232,114,74,.5);border-radius:12px;padding:10px 12px}
 .card.err b{color:#FFB39A}
 
@@ -162,13 +178,14 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
   .join{padding:15px 30px;font-size:16px}
   .ghost{padding:12px 20px;font-size:14px}
   .appbtn{min-width:150px;padding:15px 20px;font-size:15px}
+  .tabbtn{padding:14px 18px;font-size:15px}
   .gear{width:48px;height:48px;font-size:22px}
   .ncard b{font-size:16px}
   .mcard b{font-size:16px}
   .tk{font-size:15px}
   #errBar{top:92px;font-size:16px}
 }
-@media (max-height:660px),(max-width:900px){ body{overflow:auto;height:auto;min-height:100dvh} .page{grid-template-columns:1fr} }
+@media (max-height:660px),(max-width:900px){ body{overflow:auto;height:auto;min-height:100dvh} .split{grid-template-rows:1fr} }
 </style>
 </head>
 <body>
@@ -202,14 +219,33 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 </div>
 
 <main class="page">
-  <section class="glass colsec" aria-label="News">
+  <nav class="tabbar glass" aria-label="Views">
+    <button class="tabbtn on" type="button" data-tab="meetings" role="tab" aria-selected="true">Meetings</button>
+    <button class="tabbtn" type="button" data-tab="news" role="tab" aria-selected="false">News</button>
+    <button class="tabbtn" type="button" data-tab="tasks" role="tab" aria-selected="false">Todoist &amp; Goals</button>
+  </nav>
+
+  <section class="glass colsec tabpanel on" id="panel-meetings" aria-label="Meetings today">
+    <div class="rowhead"><h2>Meetings today</h2><span class="tag" id="meetTag" hidden></span></div>
+    <div class="vlist" id="meetList"></div>
+  </section>
+
+  <section class="glass colsec tabpanel" id="panel-news" aria-label="News">
     <div class="rowhead"><h2>News</h2><span class="tag" id="newsTag" hidden></span></div>
     <div class="vlist" id="newsList"></div>
   </section>
 
-  <section class="glass colsec" aria-label="Meetings today">
-    <div class="rowhead"><h2>Meetings today</h2><span class="tag" id="meetTag" hidden></span></div>
-    <div class="vlist" id="meetList"></div>
+  <section class="glass colsec tabpanel" id="panel-tasks" aria-label="Todoist and goals">
+    <div class="split">
+      <div class="subsec">
+        <div class="rowhead"><h2>Todoist</h2><span class="tag" id="todoTag" hidden></span></div>
+        <div class="vlist" id="todoList"></div>
+      </div>
+      <div class="subsec">
+        <div class="rowhead"><h2>My goals</h2><span class="tag" id="goalsTag" hidden></span></div>
+        <div class="vlist" id="goalsList"></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -240,7 +276,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 (function(){
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
-var PAGE_VERSION = "1.39"; /* TV auto-reloads when the server version differs */
+var PAGE_VERSION = "1.40"; /* TV auto-reloads when the server version differs */
 var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
 
 function askPin(){
@@ -257,9 +293,9 @@ function pinOk(){
 }
 
 /* ---------- PERMANENT error handling: errBar + connDot are always in the DOM ---------- */
-var errFlags = { state:false, news:false, meetings:false, apps:false };
+var errFlags = { state:false, news:false, meetings:false, apps:false, todoist:false, goals:false };
 function renderErr(){
-  var any = errFlags.state || errFlags.news || errFlags.meetings || errFlags.apps;
+  var any = errFlags.state || errFlags.news || errFlags.meetings || errFlags.apps || errFlags.todoist || errFlags.goals;
   $("errBar").hidden = !any;
   $("connDot").className = "dot " + (any ? "crit" : "ok");
 }
@@ -368,6 +404,26 @@ function loadTicker(){
   clearTimeout(tickerTimer); tickerTimer = setTimeout(loadTicker, 60000);
   return tickerFetch().then(renderTicker).catch(function(){ renderTicker(null); });
 }
+
+/* ---------- tabs: Meetings / News / Todoist & Goals ---------- */
+var TAB_IDS = ["meetings", "news", "tasks"];
+function selectTab(id){
+  if (TAB_IDS.indexOf(id) < 0) id = "meetings";
+  TAB_IDS.forEach(function(t){
+    var b = document.querySelector('.tabbtn[data-tab="' + t + '"]');
+    var p = $("panel-" + t);
+    if (b) { b.classList.toggle("on", t === id); b.setAttribute("aria-selected", t === id ? "true" : "false"); }
+    if (p) p.classList.toggle("on", t === id);
+  });
+  try { localStorage.setItem("putte-tab", id); } catch (e) {}
+}
+Array.prototype.forEach.call(document.querySelectorAll(".tabbtn"), function(b){
+  b.addEventListener("click", function(){ selectTab(b.getAttribute("data-tab")); });
+});
+(function(){
+  var saved = ""; try { saved = localStorage.getItem("putte-tab") || ""; } catch (e) {}
+  selectTab(saved);
+})();
 
 /* ---------- row 1: news (one horizontal row) ---------- */
 var newsTimer, newsAuto;
@@ -488,6 +544,60 @@ function join(m, btn){
   });
 }
 
+/* ---------- tab 3: Todoist tasks + goals from the Word document ---------- */
+var todoTimer, goalsTimer;
+function loadTodoist(){
+  clearTimeout(todoTimer); todoTimer = setTimeout(loadTodoist, 120000);
+  return api("/api/todoist").then(function(d){
+    clearErr("todoist");
+    var el = $("todoList"); el.innerHTML = "";
+    var tasks = (d && d.tasks) || [];
+    if (d && d.configured === false) {
+      el.innerHTML = '<div class="card ncard"><b>Todoist not connected</b><small>' + ((d.error && d.error.message) || "set TODOIST_API_TOKEN") + '</small></div>';
+    } else if (!tasks.length) {
+      el.innerHTML = '<div class="card ncard"><b>No open tasks.</b><small>Todoist</small></div>';
+    } else {
+      tasks.forEach(function(t){
+        var a = document.createElement("a"); a.className = "tcard";
+        a.href = t.url || "https://app.todoist.com/"; a.target = "_blank"; a.rel = "noopener";
+        var pr = document.createElement("span"); pr.className = "prio p" + (t.priority || 4); a.appendChild(pr);
+        var b = document.createElement("b"); b.textContent = t.content || "Task"; a.appendChild(b);
+        if (t.due) { var s = document.createElement("small"); s.textContent = t.due; a.appendChild(s); }
+        el.appendChild(a);
+      });
+    }
+    var tag = $("todoTag");
+    if (tasks.length) { tag.hidden = false; tag.textContent = tasks.length + " open"; } else { tag.hidden = true; }
+  }).catch(function(e){
+    showErr("todoist", e);
+    $("todoList").innerHTML = '<div class="card ncard err"><b>Todoist unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
+}
+function loadGoals(){
+  clearTimeout(goalsTimer); goalsTimer = setTimeout(loadGoals, 120000);
+  return api("/api/goals").then(function(d){
+    clearErr("goals");
+    var el = $("goalsList"); el.innerHTML = "";
+    var goals = (d && d.goals) || [];
+    if (d && d.configured === false) {
+      el.innerHTML = '<div class="card ncard"><b>No goals document yet</b><small>' + ((d.error && d.error.message) || "") + '</small></div>';
+    } else if (!goals.length) {
+      el.innerHTML = '<div class="card ncard"><b>No goals written.</b><small>' + (d.source || "goals.docx") + '</small></div>';
+    } else {
+      goals.forEach(function(g){
+        var c = document.createElement("div"); c.className = "card gcard";
+        var b = document.createElement("b"); b.textContent = g; c.appendChild(b);
+        el.appendChild(c);
+      });
+    }
+    var tag = $("goalsTag");
+    if (goals.length) { tag.hidden = false; tag.textContent = goals.length + " goals · " + (d.source || ""); } else { tag.hidden = true; }
+  }).catch(function(e){
+    showErr("goals", e);
+    $("goalsList").innerHTML = '<div class="card ncard err"><b>Goals unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
+}
+
 /* ---------- bottom row: local app buttons ---------- */
 var ALL_APPS = [], APPS_ERR = false;
 function selectedIds(){
@@ -549,10 +659,10 @@ $("pickSave").addEventListener("click", function(){
 });
 
 /* ---------- start ---------- */
-function loadAll(){ loadNews(); loadMeetings(); loadApps(); loadBackground(); loadTicker(); }
+function loadAll(){ loadNews(); loadMeetings(); loadApps(); loadBackground(); loadTicker(); loadTodoist(); loadGoals(); }
 loadAll();
 document.addEventListener("visibilitychange", function(){
-  if (!document.hidden) { loadNews(); loadMeetings(); }
+  if (!document.hidden) { loadNews(); loadMeetings(); loadTodoist(); loadGoals(); }
 });
 })();
 </script>

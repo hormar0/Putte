@@ -39,10 +39,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+import zipfile
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.39"
+VERSION = "1.40"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -1344,6 +1345,88 @@ def ticker_payload():
     else:
         data = {"quoteResponse": {"result": result, "error": None}, "source": src}
     _ticker_cache.update(at=time.time(), data=data)
+    return data
+
+
+# ---------------------------------------------------------------- todoist + goals (console tabs)
+
+_todoist_cache = {"at": 0.0, "data": None}
+TODOIST_TASKS_URL = "https://api.todoist.com/rest/v2/tasks"
+
+
+def todoist_payload():
+    """Active Todoist tasks, fetched BY THE BAR PC with TODOIST_API_TOKEN. Cached 120 s; keeps last good payload on failure."""
+    token = cfg("TODOIST_API_TOKEN")
+    if not token:
+        return {"ok": True, "configured": False, "tasks": [],
+                "error": {"code": "no_token", "message": "Set TODOIST_API_TOKEN in kastrup.env to show Todoist here"}}
+    if time.time() - _todoist_cache["at"] < 120 and _todoist_cache["data"] is not None:
+        return _todoist_cache["data"]
+    try:
+        req = urllib.request.Request(TODOIST_TASKS_URL,
+                                     headers={"Authorization": "Bearer " + token,
+                                              "User-Agent": "Putte/" + VERSION})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            raw = json.loads(r.read().decode("utf-8"))
+        tasks = []
+        for t in raw:
+            if not isinstance(t, dict):
+                continue
+            due = t.get("due") or {}
+            tasks.append({"id": t.get("id"),
+                          "content": t.get("content", ""),
+                          "due": due.get("date"),
+                          "priority": t.get("priority", 1),
+                          "url": "https://app.todoist.com/app/task/%s" % t.get("id")})
+        tasks.sort(key=lambda t: (t["due"] or "9999-12-31", -t["priority"], t["content"].lower()))
+        data = {"ok": True, "configured": True, "tasks": tasks, "error": None}
+    except Exception as e:
+        log("todoist failed: %s" % e)
+        data = _todoist_cache["data"] or {"ok": False, "configured": True, "tasks": [],
+                                           "error": {"code": "todoist_down", "message": str(e)[:140]}}
+    _todoist_cache.update(at=time.time(), data=data)
+    return data
+
+
+_goals_cache = {"mtime": None, "data": None}
+
+
+def _docx_paragraphs(path):
+    """Text paragraphs of a .docx (a zip of XML) using only the standard library."""
+    with zipfile.ZipFile(path) as z:
+        xml = z.read("word/document.xml").decode("utf-8", "replace")
+    paras = []
+    for p in re.findall(r"<w:p[ >][\s\S]*?</w:p>|<w:p/>", xml):
+        text = "".join(re.findall(r"<w:t[^>]*>([\s\S]*?)</w:t>", p))
+        text = (text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                    .replace("&quot;", '"').replace("&apos;", "'").strip())
+        if text:
+            paras.append(text)
+    return paras
+
+
+def goals_payload():
+    """Goals from a Word document (KASTRUP_GOALS_FILE, default data/goals.docx).
+    Re-read only when the file changes. Needs a .docx (Word: Save As > Word Document)."""
+    path = cfg("KASTRUP_GOALS_FILE") or os.path.join(DATA, "goals.docx")
+    name = os.path.basename(path)
+    if not os.path.isfile(path):
+        return {"ok": True, "configured": False, "source": name, "updated": None, "goals": [],
+                "error": {"code": "no_file", "message": "No goals document yet - save your goals as %s" % path}}
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        mtime = None
+    if _goals_cache["data"] is not None and _goals_cache["mtime"] == mtime:
+        return _goals_cache["data"]
+    try:
+        goals = _docx_paragraphs(path)
+        data = {"ok": True, "configured": True, "source": name, "updated": mtime, "goals": goals, "error": None}
+    except Exception as e:
+        log("goals failed: %s" % e)
+        data = _goals_cache["data"] or {"ok": False, "configured": True, "source": name, "updated": mtime,
+                                         "goals": [], "error": {"code": "goals_read", "message": str(e)[:140]}}
+    _goals_cache.update(mtime=mtime, data=data)
     return data
 
 
@@ -3184,6 +3267,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json({"ok": True, "feeds": news_payload()})
             if path == "/api/ticker":
                 return self._json(ticker_payload())
+            if path == "/api/todoist":
+                return self._json(todoist_payload())
+            if path == "/api/goals":
+                return self._json(goals_payload())
             if path == "/api/video":
                 vids, err = reuters_video()
                 out = {"ok": True, "video": vids[0] if vids else None, "videos": vids or []}
