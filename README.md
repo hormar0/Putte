@@ -2,6 +2,9 @@
 
 `PTE-CPH-01`. One app, two ways to run it.
 
+## Who is Putte?
+"Putte" was the nickname of **Eric Horning** — a father, grandfather, friend and colleague. The app carries his name. Read the full story and his memorial speech in [who-is-putte.md](who-is-putte.md).
+
 ## The tablet console (with the Lenovo)
 On the tablet, Putte runs as the **console** for the Putte bar (the Lenovo by the TV). It finds the Lenovo on the Wi-Fi by itself, needs no certificate click-through, and installs as a proper app. If the Lenovo is off, it says so and connects by itself when it's back. Settings › This tablet shows the link and lets you type the address the TV shows if ever needed.
 
