@@ -37,3 +37,6 @@ nickname. The meeting room (Kastrup) and the console app carry his name. Origin 
 at Eric's memorial, the opening words included a poem about a light going out and
 Cat Stevens' line that the songbird can sing on even while it is still dark — exactly
 how Eric himself sang. (Full eulogy PDF is kept privately, NOT in this public repo.)
+He also got Martin his first computer in **1986 — an MS-DOS 286 (Intel) — before any
+of his friends had one**, and thereby started Martin's life with computers.
+
