@@ -1,6 +1,6 @@
 # Who is Putte?
 
-Putte is **Eric Horning** — a father and grandfather, a life companion, friend, colleague and relative who inspired and brought colour to everyday life. The Putte meeting room app (`PTE-CPH-01`) carries his name.
+Putte is **Eric Horning** — known to family and friends by his nickname "Putte" — a father and grandfather, a life companion, friend, colleague and relative who inspired and brought colour to everyday life. The Putte meeting room app (`PTE-CPH-01`) carries his name.
 
 Below is the opening speech ("Inledningsord") read for Eric, in the original Swedish, followed by an English translation.
 
