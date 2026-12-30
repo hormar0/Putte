@@ -43,7 +43,7 @@ import zipfile
 import email.utils
 import xml.etree.ElementTree as ET
 
-VERSION = "1.40"
+VERSION = "1.41"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WINDOWS = platform.system() == "Windows"
 ANDROID = bool(os.environ.get("TERMUX_VERSION")) or os.path.isdir("/data/data/com.termux/files")
@@ -3412,6 +3412,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     graph.signout()
                 elif path == "/api/restart":
                     restart_soon()
+                elif path == "/api/windows-settings":
+                    if not WINDOWS:
+                        raise PutteError("bad_request", detail="Windows Settings only exists on the Windows bar PC")
+                    log("opening Windows Settings on the bar PC")
+                    try:
+                        subprocess.Popen("explorer.exe ms-settings:", shell=True)
+                    except OSError as e:
+                        raise PutteError("script", detail=str(e))
+                    out["opened"] = True
                 elif path == "/api/launch":
                     app = next((a for a in app_buttons() if a["id"] == str(body.get("id") or "")), None)
                     if not app:
