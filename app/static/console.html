@@ -67,6 +67,7 @@ h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em
 .clock{font:500 30px/1 var(--mono);letter-spacing:.02em}
 .dateline{display:block;margin-top:4px;font:600 11px/1 var(--mono);color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
 .gear{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:20px;color:var(--copper2)}
+.hbtns{display:flex;gap:10px}
 
 /* permanent error bar - Hemvy alert style */
 #errBar{position:fixed;top:84px;left:22px;right:22px;z-index:20;display:flex;gap:14px;align-items:center;
@@ -208,7 +209,10 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
   <div class="spacer"></div>
   <div class="pill" title="Connection to the bar PC"><i class="dot warn" id="connDot"></i><span>bar PC</span></div>
   <div class="clockbox"><div class="clock" id="clock">--:--</div><small class="dateline" id="dateLine"></small></div>
-  <button class="gear" id="gearBtn" type="button" aria-label="Windows Settings on the bar PC">⚙</button>
+  <div class="hbtns">
+    <button class="gear" id="refreshBtn" type="button" aria-label="Refresh">⟳</button>
+    <button class="gear" id="gearBtn" type="button" aria-label="Windows Settings on the bar PC">⚙</button>
+  </div>
 </header>
 
 <div id="errBar" hidden role="alert">
@@ -276,7 +280,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 (function(){
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
-var PAGE_VERSION = "1.41"; /* TV auto-reloads when the server version differs */
+var PAGE_VERSION = "1.42"; /* TV auto-reloads when the server version differs */
 var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
 
 function askPin(){
@@ -648,6 +652,9 @@ function openPick(){
 }
 $("pinOk").addEventListener("click", pinOk);
 $("pinIn").addEventListener("keydown", function(e){ if (e.key === "Enter") pinOk(); });
+$("refreshBtn").addEventListener("click", function(){
+  loadAll(); toast("Refreshed");
+});
 $("gearBtn").addEventListener("click", function(){
   api("/api/windows-settings", {}).then(function(){
     toast("Opening Windows Settings on the bar PC\u2026");
