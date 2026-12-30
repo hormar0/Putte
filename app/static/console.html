@@ -208,7 +208,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
   <div class="spacer"></div>
   <div class="pill" title="Connection to the bar PC"><i class="dot warn" id="connDot"></i><span>bar PC</span></div>
   <div class="clockbox"><div class="clock" id="clock">--:--</div><small class="dateline" id="dateLine"></small></div>
-  <button class="gear" id="gearBtn" type="button" aria-label="Choose apps">⚙</button>
+  <button class="gear" id="gearBtn" type="button" aria-label="Windows Settings on the bar PC">⚙</button>
 </header>
 
 <div id="errBar" hidden role="alert">
@@ -276,7 +276,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 (function(){
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
-var PAGE_VERSION = "1.40"; /* TV auto-reloads when the server version differs */
+var PAGE_VERSION = "1.41"; /* TV auto-reloads when the server version differs */
 var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
 
 function askPin(){
@@ -648,7 +648,11 @@ function openPick(){
 }
 $("pinOk").addEventListener("click", pinOk);
 $("pinIn").addEventListener("keydown", function(e){ if (e.key === "Enter") pinOk(); });
-$("gearBtn").addEventListener("click", openPick);
+$("gearBtn").addEventListener("click", function(){
+  api("/api/windows-settings", {}).then(function(){
+    toast("Opening Windows Settings on the bar PC\u2026");
+  }).catch(function(){ toast("Could not open Windows Settings"); });
+});
 $("appsEdit").addEventListener("click", openPick);
 $("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
 $("pickSave").addEventListener("click", function(){
