@@ -12,32 +12,89 @@ Env keys (putte.env):
 Only stdlib. Never raises into the page — a missing calendar just shows "clear".
 """
 import html
+import logging
 import os
+import urllib.parse
 from datetime import datetime
+
+log = logging.getLogger("kastrup")
+
+_DEFAULT_PORT = 8770
+
+
+def _escape(val):
+    return html.escape(str(val), quote=True)
+
+
+def _safe_port():
+    raw = (os.environ.get("KASTRUP_PORT") or "").strip()
+    try:
+        port = int(raw)
+        if 1 <= port <= 65535:
+            return port
+    except (ValueError, TypeError):
+        pass
+    if raw:
+        log.warning("Invalid KASTRUP_PORT %r, falling back to %d", raw, _DEFAULT_PORT)
+    return _DEFAULT_PORT
 
 
 def _kastrup_url():
     u = (os.environ.get("KASTRUP_URL") or "").strip().rstrip("/")
-    if u and not u.startswith("http"):
+    if not u:
+        return ""
+    # Only treat as having a scheme if "://" is present. Otherwise prepend
+    # https:// (handles bare hosts and host:port like "example.com:8770").
+    if "://" not in u:
         u = "https://" + u
+    try:
+        parsed = urllib.parse.urlparse(u)
+    except ValueError:
+        log.warning("Unparseable KASTRUP_URL %r", u)
+        return ""
+    if parsed.scheme not in ("http", "https"):
+        log.warning("KASTRUP_URL %r has disallowed scheme %r", u, parsed.scheme)
+        return ""
+    if not parsed.netloc or not parsed.hostname:
+        log.warning("KASTRUP_URL %r has no host", u)
+        return ""
+    try:
+        _ = parsed.port
+    except ValueError:
+        log.warning("KASTRUP_URL %r has an invalid port", u)
+        return ""
     return u
+
+
+def _parse_start(raw):
+    """Parse an ISO-8601 timestamp without truncating tz info. Returns None on failure."""
+    s = (raw or "").strip()
+    if not s:
+        return None
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone().replace(tzinfo=None)
+    return dt
 
 
 def render_kastrup(gcal, ms365):
     """The room, from the sofa: today's meetings with Join, and the console itself."""
     url = _kastrup_url()
-    today = datetime.now().strftime("%Y-%m-%d")
     now = datetime.now()
+    today = now.strftime("%Y-%m-%d")
 
     rows = []
     for src_name, events in (("Google", gcal or []), ("MS365", ms365 or [])):
         for e in events:
-            start = (e.get("start") or "")[:19]
-            if not start.startswith(today) or e.get("all_day"):
+            if e.get("all_day"):
                 continue
-            try:
-                when = datetime.fromisoformat(start)
-            except ValueError:
+            when = _parse_start(e.get("start"))
+            if when is None or when.strftime("%Y-%m-%d") != today:
                 continue
             rows.append({"when": when, "subject": e.get("subject", "(no title)"),
                          "join": e.get("join", ""), "source": src_name,
@@ -54,30 +111,29 @@ def render_kastrup(gcal, ms365):
             state, label = "past", "earlier"
         else:
             state, label = "later", ""          # the time above already says it
-        join = (f'<a class="ks-join" href="{html.escape(r["join"])}" target="_blank" rel="noopener">Join</a>'
-                if r["join"] else '<span class="ks-nojoin">no link</span>')
-        where = r["location"] if r["location"] and not r["location"].startswith("http") else ""
-        return (f'<div class="ks-row {state}">'
-                f'<div class="ks-time">{r["when"].strftime("%H:%M")}'
-                + (f'<span>{label}</span>' if label else '') + '</div>'
-                f'<div class="ks-what"><div class="ks-subject">{html.escape(r["subject"])}</div>'
-                + (f'<div class="ks-where">{html.escape(where)}</div>' if where else "")
+        join_url = str(r["join"] or "")
+        join = (f'<a class="ks-join" href="{_escape(join_url)}" target="_blank" rel="noopener">Join</a>'
+                if join_url else '<span class="ks-nojoin">no link</span>')
+        loc = str(r["location"] or "")
+        where = loc if loc and not loc.startswith(("http://", "https://")) else ""
+        return (f'<div class="ks-row {_escape(state)}">'
+                f'<div class="ks-time">{_escape(r["when"].strftime("%H:%M"))}'
+                + (f'<span>{_escape(label)}</span>' if label else '') + '</div>'
+                f'<div class="ks-what"><div class="ks-subject">{_escape(r["subject"])}</div>'
+                + (f'<div class="ks-where">{_escape(where)}</div>' if where else "")
                 + f'</div>{join}</div>')
 
-    if rows:
-        meetings = "".join(card(r) for r in rows)
-        meta = f"{len(rows)} today"
-    else:
-        meetings = '<div class="ks-empty">Nothing in the calendar today.</div>'
-        meta = "clear"
+    meetings = ("".join(card(r) for r in rows)
+                if rows else '<div class="ks-empty">Nothing in the calendar today.</div>')
 
-    port = (os.environ.get("KASTRUP_PORT") or "8770").strip() or "8770"
-    link = (f'<a class="ks-console" href="{html.escape(url)}" target="_blank" rel="noopener">'
+    port = _safe_port()
+    link = (f'<a class="ks-console" href="{_escape(url)}" target="_blank" rel="noopener">'
             f'<span class="ks-console-label">Open the Kastrup bar</span>'
-            f'<span class="ks-console-url">{html.escape(url)}</span></a>') if url else ""
+            f'<span class="ks-console-url">{_escape(url)}</span></a>') if url else ""
+    iframe_src = _escape(f"http://127.0.0.1:{port}/?embed=1")
     return f"""<div class="meeting">
 <div class="mt-frame" id="meetingWrap" hidden>
-<iframe id="meetingFrame" title="Meeting" allow="microphone; autoplay; clipboard-write" data-src="http://127.0.0.1:{port}/?embed=1"></iframe>
+<iframe id="meetingFrame" title="Meeting" allow="microphone; autoplay; clipboard-write" data-src="{iframe_src}"></iframe>
 </div>
 <div class="kastrup" id="meetingOff">
 <div class="card">
