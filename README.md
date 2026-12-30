@@ -45,13 +45,15 @@ Volume from the console needs the Termux:API app.
 
 ## B. The Lenovo by the TV (the Putte bar)
 The Lenovo runs Teams full screen on the TV with its camera and mic; the tablet is the console, with the mute ring, camera, raise hand and leave.
-1. On the Lenovo: unzip Putte.zip and double-click **Install_Putte.bat**. It installs to `C:\putte`, adds desktop shortcuts, and starts Putte with Windows.
+1. On the Lenovo: unzip Putte.zip, open the extracted **Putte** folder, and double-click **Install_Putte.bat** (it sits next to `putte_install.ps1`). It installs to `C:\putte`, adds desktop shortcuts, and starts Putte with Windows.
 2. Double-click **Putte setup** once. Edge opens Teams: sign in with your work account, allow camera and mic, then press Enter in the setup window.
-3. Double-click **Putte**. The TV shows the console address, e.g. `https://192.168.50.59:8770`.
+3. Double-click **Putte**. The TV shows the console address, e.g. `https://<lenovo-ip>:8770`.
 4. On the tablet: open that address in Chrome, tap Advanced › Proceed once (the certificate is Putte's own), then menu › Add to Home screen.
 5. On the Lenovo: Windows key + P › **Second screen only** puts everything on the TV; in Sound settings pick the TV as the speaker.
 
-Updating: download Putte.zip and double-click **Putte update** on the desktop. It installs the newest Putte.zip from Downloads, restarts Putte and deletes the zip. Your settings stay. (The very first time, unzip and run Install_Putte.bat — that adds the Putte update shortcut.)
+Updating: download Putte.zip and double-click **Putte update** on the desktop. It installs the newest Putte.zip from Downloads, restarts Putte and deletes the zip. Your settings stay. (The very first time, unzip and run Install_Putte.bat from the extracted Putte folder — that adds the Putte update shortcut.)
+
+> **TODO (protocol):** Confirm whether `putte.py` serves HTTP, HTTPS (self-signed), or dual-protocol on port 8770. Docs currently reference `https://` for the LAN address while tablet scripts use `http://127.0.0.1` for loopback checks. Chrome requires HTTPS (secure context) for `getUserMedia`/mic and PWA install over a LAN IP. Verify on the Lenovo and align all URLs accordingly.
 
 ## Background photos (1.3.1)
 The console and the TV show a real Unsplash photo behind the glass, one per time of day: dawn 05–09, day 09–17, dusk 17–21, night 21–05. The Lenovo fetches them with the same `UNSPLASH_ACCESS_KEY` as Putte Utsikt (from putte.env, or pasted in Settings › Background), keeps them in `data/`, and picks new ones every couple of days. Settings › Background › **New photos** fetches a fresh set now. Search terms can be changed with `PUTTE_UNSPLASH_DAWN` / `_DAY` / `_DUSK` / `_NIGHT` in putte.env. Without a key Putte shows its own four Unsplash photos, loaded straight from Unsplash.
@@ -59,6 +61,8 @@ Linux bar (later the N100): `./install_linux.sh`, then `~/putte/run.sh --setup` 
 
 ## Microsoft 365 app registration
 *Allow public client flows* on; delegated permissions **Calendars.Read**, **OnlineMeetings.ReadWrite** (Meet now) and **User.Read**. Consent is given at sign-in.
+
+> **Note:** `app/ms365_setup.py` now requests only `Calendars.Read offline_access` by default. If `putte.py` also needs `OnlineMeetings.ReadWrite` or `User.Read`, set `MS365_SCOPES` in `putte.env` to include them.
 
 ## Laptops in the room (room audio)
 Putte is the room's audio and camera. On a laptop in the room, join the same meeting in Teams and pick **Add this device** (same account as the Lenovo) or **Audio off** (anyone else): Teams keeps that laptop's mic and camera off, so there is no echo, and you can still share your screen to the TV. The console's **Share laptop** button shows these steps.
@@ -69,9 +73,11 @@ The switch in the top bar: **Now** shows the next meeting and the rest of today.
 ## Your calendar from Outlook
 No app or IT approval needed: in Outlook on the web go to Settings › Calendar › Shared calendars › **Publish a calendar**, choose **Can view all details**, Publish, and copy the **ICS** link into Putte's Settings › Calendar link. Putte reads it every few minutes, including repeating meetings and their Teams links. (If Publish isn't offered, your organisation has it switched off.)
 
+> **SSRF note:** `app/icsfeed.py` blocks private/loopback/link-local/metadata addresses by default. If your calendar is published on a private LAN host, set `PUTTE_ICS_ALLOW_PRIVATE=1` in `putte.env`.
+
 ## Speaker notes (Claude + Google Docs)
 Open any meeting (tap it in Now, Day or Week, or tap **Speaker notes** on the next meeting), add what you want to get across, and tap **Write speaker notes**. Claude drafts them from the invite and your points and saves a Google Doc in the **Putte speaker notes** folder of your Drive; the meeting then shows **Notes** everywhere, including on the TV. By voice: hold the ring and say "speaker notes: …".
-Set up once: in Google Cloud (project putte-speaker) turn on the **Google Drive API** and create an OAuth client of type **TVs and Limited Input devices**; paste its ID and secret in Settings › Google Docs and tap **Connect** (enter the code at google.com/device with your programadvisors.eu account). Putte only sees files it creates. The Claude key is `ANTHROPIC_API_KEY` in putte.env.
+Set up once: in Google Cloud (project `putte-speaker-notes`) turn on the **Google Drive API** and create an OAuth client of type **TVs and Limited Input devices**; paste its ID and secret in Settings › Google Docs and tap **Connect** (enter the code at google.com/device with your Google account). Putte only sees files it creates. The Claude key is `ANTHROPIC_API_KEY` in putte.env.
 
 ## Settings
 Open it with the gear, the **Putte settings** icon on the Lenovo desktop, `putte-settings` on the tablet, or the address `/settings`. It reads and writes `putte.env`: room name and detail, calendar link, Microsoft 365, Google Docs, the language Putte listens for, room PIN, port, and (bar only) the TV browser. Port and TV browser changes take effect after **Restart Putte** on the same page. API keys stay in putte.env.
@@ -80,10 +86,24 @@ Open it with the gear, the **Putte settings** icon on the Lenovo desktop, `putte
 The console says what happened and what to do, with a button for it (Sign in, Open Settings, Try again, Restart). **Settings › Recent problems** lists the last ones with a reference like `Ref 3f9a2c`; the same reference is in `data/putte.log` with the full detail. If Putte isn't running, the console says so and reconnects by itself. `putte` in Termux prints the reason if it can't start.
 
 ## Where things are
-`data/putte.log` — what happened. `putte.env` — room settings. The Teams button selectors (bar mode) sit at the top of the Teams section in `putte.py`.
+`data/putte.log` — what happened (application log). `data/run.log` — stdout/stderr from the tablet start script (rotated to `data/run.log.prev` on each start). `putte.env` — room settings. The Teams button selectors (bar mode) sit at the top of the Teams section in `putte.py`.
+
+## Migrating from Kastrup
+Older installations used `kastrup.env` as the config file. All installers now migrate automatically: if `kastrup.env` exists and `putte.env` does not, the old file is copied to `putte.env` and renamed to `kastrup.env.bak`. If both exist, `putte.env` wins and `kastrup.env` is left untouched.
+
+The names `app/kastrup.py`, `KASTRUP_URL`, and `KASTRUP_PORT` are **intentionally kept** — they are shared with Hemvy's **Kastrup** tab (the same room view rendered inside the Hemvy dashboard). Do not rename them.
 
 ## Source code (this repo)
 - `app/` — the Putte app code: `kastrup.py` (the room console view: today's meetings with Join, console iframe), `ms365_setup.py` (MS365 device-flow sign-in), `icsfeed.py` (published Outlook/Google .ics calendar reader). The same room view also exists as the **Kastrup** tab in Hemvy.
 - Root installers: `Install_Putte.bat` / `putte_install.ps1` (Windows PC by the TV), `putte-tablet-install.sh` / `setup_tablet.sh` / `start_tablet.sh` (tablet console), `install_linux.sh`.
 - `MEMORY.md` — the full memory dump about Putte only: what it is, ports, env keys, update flow, house rules.
-- Building a release: zip the `app/` contents plus `putte.py` and `putte.env.example` as **Putte.zip** (never include `putte.env`, `data/`, or tokens).
+- Building a release: create **Putte.zip** with a single top-level `Putte/` folder containing the root installers (`Install_Putte.bat`, `putte_install.ps1`, `putte-tablet-install.sh`, `setup_tablet.sh`, `start_tablet.sh`, `install_linux.sh`), the `app/` directory (`putte.py`, `kastrup.py`, `ms365_setup.py`, `icsfeed.py`, `putte.env.example`, `requirements.txt`, `static/`), and the `bin/` directory (`putte`, `putte-stop`, `putte-log`, `putte-login`, `putte-update`, `putte-settings`). Unzipping creates one clean `Putte/` folder. Never include `putte.env`, `data/`, or tokens.
+
+### Missing from this repo (intentional)
+The following files are referenced by installers and docs but are **not** in this repository. They live on the Lenovo / in the release zip and are verified separately:
+- `putte.py` (main runtime)
+- `putte.env.example` (config template)
+- `requirements.txt` (pip dependencies)
+- `Putte.bat`, `Putte_Setup.bat`, `Putte_Update.bat` (Windows shortcuts)
+- `static/icon-192.png` (shortcut icon)
+- `bin/putte`, `bin/putte-stop`, `bin/putte-log`, `bin/putte-login`, `bin/putte-update`, `bin/putte-settings` (tablet commands)

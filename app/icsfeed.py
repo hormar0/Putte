@@ -9,31 +9,136 @@ and hands back a plain list of what is on.
 Only stdlib, so it runs on the tablet's Termux Python.
 
     python icsfeed.py <ics-url>      # print the coming fortnight
+
+SSRF protection: only http/https schemes are allowed. Loopback, link-local,
+cloud-metadata, multicast, unspecified, and private RFC1918/ULA addresses are
+blocked by default. Set PUTTE_ICS_ALLOW_PRIVATE=1 to allow private LAN hosts
+(e.g. a calendar published on a home server).
 """
+import contextlib
 import datetime as dt
+import ipaddress
 import json
+import logging
 import os
 import re
+import socket
+import tempfile
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
+log = logging.getLogger("ics")
+log.addHandler(logging.NullHandler())
+
 BASE = Path(__file__).parent
 CACHE = BASE / ".ics_cache.json"
-CACHE_TTL = int(os.environ.get("PUTTE_ICS_TTL_MIN", "30")) * 60
 
 try:
-    import utsikt_log
-    log = utsikt_log.get("ics")
-except Exception:                                      # pragma: no cover
-    import logging
-    log = logging.getLogger("ics")
-    log.addHandler(logging.NullHandler())
+    CACHE_TTL = max(0, int(os.environ.get("PUTTE_ICS_TTL_MIN", "30"))) * 60
+except (ValueError, TypeError):
+    CACHE_TTL = 30 * 60
+
+ALLOW_PRIVATE = os.environ.get("PUTTE_ICS_ALLOW_PRIVATE", "").lower() in ("1", "true", "yes")
+MAX_REDIRECTS = 5
+MAX_RESPONSE_BYTES = 10 * 1024 * 1024  # 10 MB
+FETCH_TIMEOUT = 25
+USER_AGENT = "Putte/1.3.1"
 
 _MEET = re.compile(
     r"https://(?:teams\.microsoft\.com/l/meetup-join/\S+|teams\.live\.com/meet/\S+"
-    r"|meet\.google\.com/[a-z\-]+|[\w.-]*zoom\.us/j/\S+|[\w.-]*whereby\.com/\S+)", re.I)
+    r"|meet\.google\.com/[a-z\-]+|[\w.-]*zoom\.us/j/\S+|[\w.-]*whereby\.com/\S+)", re.IGNORECASE)
 _DAYS = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
+
+
+# ───────────────────────────── SSRF protection ─────────────────────────────
+def _is_blocked_ip(ip):
+    """Return True if the IP address must not be fetched (SSRF protection)."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return True
+    if addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_unspecified:
+        return True
+    if addr.is_reserved:
+        return True
+    if isinstance(addr, ipaddress.IPv4Address) and addr in ipaddress.ip_network("169.254.169.254/32"):
+        return True
+    return bool(not ALLOW_PRIVATE and addr.is_private)
+
+
+def _validate_url(url):
+    """Validate scheme and resolve+check host. Returns normalized URL or raises ValueError."""
+    url = (url or "").strip()
+    if not url:
+        raise ValueError("empty URL")
+    if url.startswith("webcal://"):
+        url = "https://" + url[len("webcal://"):]
+    try:
+        parsed = urllib.parse.urlparse(url)
+    except ValueError as e:
+        raise ValueError(f"unparseable URL: {e}") from e
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"scheme {parsed.scheme!r} not allowed (http/https only)")
+    host = parsed.hostname
+    if not host:
+        raise ValueError("URL has no host")
+    # Resolve and check every address the hostname maps to
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror as e:
+        raise ValueError(f"cannot resolve host {host!r}: {e}") from e
+    if not infos:
+        raise ValueError(f"host {host!r} resolved to no addresses")
+    for info in infos:
+        ip = info[4][0]
+        if _is_blocked_ip(ip):
+            raise ValueError(f"host {host!r} resolves to blocked address {ip}")
+    return url
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Don't follow redirects automatically — we re-validate each target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+def _fetch_validated(url):
+    """Fetch a URL, manually following up to MAX_REDIRECTS redirects with
+    re-validation of every target. Enforces timeout and response size limit."""
+    current = url
+    for _ in range(MAX_REDIRECTS + 1):
+        current = _validate_url(current)
+        req = urllib.request.Request(current, headers={"User-Agent": USER_AGENT})
+        try:
+            resp = _opener.open(req, timeout=FETCH_TIMEOUT)
+        except urllib.error.HTTPError as e:
+            if e.code in (301, 302, 303, 307, 308):
+                location = e.headers.get("Location")
+                if not location:
+                    raise RuntimeError(f"redirect {e.code} without Location header") from e
+                current = urllib.parse.urljoin(current, location)
+                continue
+            raise
+        with resp:
+            chunks = []
+            total = 0
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_RESPONSE_BYTES:
+                    raise RuntimeError(f"response exceeds {MAX_RESPONSE_BYTES} bytes")
+                chunks.append(chunk)
+            return b"".join(chunks).decode("utf-8", "ignore")
+    raise RuntimeError(f"too many redirects (max {MAX_REDIRECTS})")
 
 
 # ───────────────────────────── the file itself ─────────────────────────────
@@ -54,17 +159,29 @@ def _unescape(v):
 
 
 def _parse_dt(value, params):
-    """A DTSTART/DTEND value -> (datetime, is_all_day). Unknown zones read as local."""
-    v = value.strip()
+    """A DTSTART/DTEND value -> (datetime, is_all_day). Unknown zones read as local.
+
+    Returns (None, False) on malformed input — callers treat None as 'no date'.
+    """
+    v = (value or "").strip()
+    if not v:
+        return None, False
     all_day = params.get("VALUE", "").upper() == "DATE" or (len(v) == 8 and v.isdigit())
     try:
         if all_day:
+            if len(v) < 8 or not v[:8].isdigit():
+                return None, False
             return dt.datetime.strptime(v[:8], "%Y%m%d"), True
+        # Date-time values must be at least YYYYMMDDTHHMMSS (15 chars)
+        if len(v) < 15:
+            log.warning("Skipping short DT value: %r", v)
+            return None, False
         if v.endswith("Z"):
             utc = dt.datetime.strptime(v[:15], "%Y%m%dT%H%M%S").replace(tzinfo=dt.timezone.utc)
             return utc.astimezone().replace(tzinfo=None), False      # show it in local time
         return dt.datetime.strptime(v[:15], "%Y%m%dT%H%M%S"), False
     except ValueError:
+        log.warning("Unparseable DT value: %r", v)
         return None, False
 
 
@@ -136,18 +253,26 @@ def _rrule(spec):
     return out
 
 
+def _days_in_month(year, month):
+    if month == 2:
+        return 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28
+    return [31, 0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+
+
 def _expand(ev, window_start, window_end):
     """Every occurrence of one event that lands inside the window."""
     start = ev.get("start")
     if not start:
         return []
-    length = (ev.get("end") - start) if ev.get("end") else dt.timedelta(hours=1)
     r = _rrule(ev.get("rrule"))
     if not r:
         return [start] if window_start <= start <= window_end else []
 
     freq = r.get("FREQ", "").upper()
-    interval = max(1, int(r.get("INTERVAL", "1") or 1))
+    try:
+        interval = max(1, int(r.get("INTERVAL", "1") or 1))
+    except (ValueError, TypeError):
+        interval = 1
     count = int(r["COUNT"]) if r.get("COUNT", "").isdigit() else None
     until = None
     if r.get("UNTIL"):
@@ -191,8 +316,7 @@ def _expand(ev, window_start, window_end):
         elif freq == "MONTHLY":
             y, m = cur.year, cur.month + interval
             y, m = y + (m - 1) // 12, (m - 1) % 12 + 1
-            day = min(cur.day, [31, 29 if y % 4 == 0 and (y % 100 or y % 400 == 0) else 28,
-                                31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1])
+            day = min(cur.day, _days_in_month(y, m))
             cur = cur.replace(year=y, month=m, day=day)
         elif freq == "YEARLY":
             try:
@@ -237,6 +361,8 @@ def events(text, days=14, from_day=None):
             continue                                  # handled as an override below
         if (ev.get("status") or "") == "CANCELLED":
             continue
+        if not ev.get("start"):
+            continue
         length = (ev.get("end") - ev["start"]) if ev.get("end") else dt.timedelta(hours=1)
         for occ in _expand(ev, w0, w1):
             use = overrides.get((ev.get("uid", ""), occ.replace(second=0, microsecond=0)), ev)
@@ -253,7 +379,7 @@ def events(text, days=14, from_day=None):
                 "status": "busy",
             })
     # an override can move a meeting into the window from outside it
-    for (uid, _), ev in overrides.items():
+    for ev in overrides.values():
         if (ev.get("status") or "") == "CANCELLED" or not ev.get("start"):
             continue
         if w0 <= ev["start"] <= w1 and not any(
@@ -273,36 +399,53 @@ def events(text, days=14, from_day=None):
 
 
 # ───────────────────────────── fetching ─────────────────────────────
+def _write_cache_atomic(cache):
+    """Write the cache file atomically with owner-only permissions on POSIX."""
+    data = json.dumps(cache)
+    fd, tmp_path = tempfile.mkstemp(dir=str(CACHE.parent), prefix=".ics_cache.", suffix=".tmp")
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, str(CACHE))
+        if hasattr(os, "chmod"):
+            os.chmod(str(CACHE), 0o600)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_path)
+        raise
+
+
 def fetch(url, force=False):
-    """The published calendar, cached so the page is instant and offline-tolerant."""
-    import time
+    """The published calendar, cached so the page is instant and offline-tolerant.
+
+    Only http/https URLs are fetched. Private/loopback/link-local/metadata
+    addresses are blocked unless PUTTE_ICS_ALLOW_PRIVATE=1.
+    """
     url = (url or "").strip()
     if not url:
         return None
     if url.startswith("webcal://"):
         url = "https://" + url[len("webcal://"):]
     cache = {}
-    try:
+    with contextlib.suppress(Exception):
         cache = json.loads(CACHE.read_text(encoding="utf-8"))
-    except Exception:
-        pass
     hit = cache.get(url)
     if hit and not force and time.time() - hit.get("at", 0) < CACHE_TTL:
         return hit.get("text", "")
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Hemvy/1.17"})
-        with urllib.request.urlopen(req, timeout=25) as r:
-            text = r.read().decode("utf-8", "ignore")
+        text = _fetch_validated(url)
         if "BEGIN:VCALENDAR" not in text.upper():
             raise RuntimeError("that address didn't return a calendar")
         cache[url] = {"text": text, "at": time.time()}
-        try:
-            CACHE.write_text(json.dumps(cache), encoding="utf-8")
-        except Exception:
-            pass
+        with contextlib.suppress(Exception):
+            _write_cache_atomic(cache)
         return text
     except Exception as e:
-        log.warning(f"ICS fetch failed: {e}")
+        log.warning("ICS fetch failed: %s", e)
         if hit:
             return hit.get("text", "")                # stale beats blank
         raise
@@ -315,8 +458,12 @@ if __name__ == "__main__":
         print("usage: python icsfeed.py <published-calendar-url>")
         raise SystemExit(1)
     evs = events(fetch(url, force=True))
-    print(f"{len(evs)} events in the next fortnight\n")
-    for e in evs[:25]:
+    total = len(evs)
+    print(f"{total} events in the next fortnight\n")
+    shown = evs[:25]
+    for e in shown:
         when = dt.datetime.fromisoformat(e["start"])
         print(f"  {when:%a %d %b %H:%M}  {e['subject'][:52]}"
               + ("   [join]" if e["join"] else ""))
+    if total > len(shown):
+        print(f"  ... and {total - len(shown)} more")

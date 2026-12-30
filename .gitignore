@@ -1,9 +1,29 @@
 # keys, sign-ins and room data never go in the repository
-putte.env
-app/putte.env
 *.env
 !*.env.example
-app/data/
+*.env.bak
+*.bak
 data/
 *.log
+*.pyc
+*.pyo
 __pycache__/
+.venv/
+
+# tokens and credentials
+.ms365_token
+.ics_cache.json
+*.token
+*token*.json
+msal_cache*
+credentials.json
+*.pem
+*.key
+*.crt
+
+# release artifacts
+*.zip
+
+# OS noise
+.DS_Store
+Thumbs.db
