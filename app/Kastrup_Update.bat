@@ -1,4 +1,4 @@
 @echo off
-title Kastrup update
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0kastrup_update.ps1"
-pause
+title Putte update
+:: Old zip-based updater replaced: updates now come from GitHub (branch putte-news).
+call "%~dp0Putte-Update.bat"
