@@ -97,6 +97,10 @@ Install_Putte.bat
 
 Copy `app/static/icon-192.png` and `icon-512.png` from your existing Kastrup.zip if the icons are missing (git here carries text files only).
 
-## Pull requests
+## Branches and pull requests
 
-Every pull request gets a **full CodeRabbit review automatically** — configured in [`.coderabbit.yaml`](.coderabbit.yaml) (`reviews.auto_review.enabled: true`), read from this branch, no GitHub Actions workflow involved. Markdown files are excluded so reviews focus on code. If a PR is ever opened outside the auto-review, comment `@coderabbitai full review` on it.
+* **`vibe/<topic>-d42cc3`** — every change is developed on its own `vibe/*` branch (e.g. `vibe/coderabbit-auto-review-d42cc3`) and sent in as a pull request from that branch. **We work from the `vibe` branches, not from `main`.**
+* **`putte-news`** — the branch the bar PC installs and runs from (`update-putte.ps1` pulls `putte-news`); PRs from `vibe/*` branches are merged into it.
+* **`main`** — public/docs branch only; do not run the app from it.
+
+Every pull request gets a **full CodeRabbit review automatically** — configured in [`.coderabbit.yaml`](.coderabbit.yaml) (`reviews.auto_review.enabled: true`), no GitHub Actions workflow involved. Markdown files are excluded so reviews focus on code. If a PR is ever opened outside the auto-review, comment `@coderabbitai full review` on it.
