@@ -189,7 +189,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 .pick{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:15px}
 .pick input{width:20px;height:20px;accent-color:var(--copper)}
 .dlgbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-#pinIn{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:400 16px/1.3 var(--body)}
+#pinIn,#tickerIn{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:400 16px/1.3 var(--body)}
 #pinIn:focus{outline:none;border-color:var(--copper2);box-shadow:0 0 0 3px rgba(227,178,122,.18)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:9;padding:12px 18px;border-radius:999px;background:rgba(12,24,48,.92);border:1px solid var(--line);font-size:14px;pointer-events:none;transition:opacity .2s,transform .2s;max-width:80vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -277,8 +277,9 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 </main>
 
 <div class="glass menupanel" id="menuPanel" hidden>
-  <div class="rowhead"><h2>Apps</h2><span class="motto" style="margin-left:auto">Alltid startklar</span><button class="ghost" id="appsEdit" type="button">Customize</button></div>
+  <div class="rowhead"><h2>Apps</h2><button class="ghost" id="appsEdit" type="button" style="margin-left:auto">Customize</button></div>
   <div class="menulist" id="appsList"></div>
+  <div class="rowhead" style="margin-top:12px"><h2>Ticker</h2><button class="ghost" id="tickerEdit" type="button" style="margin-left:auto">Configure</button></div>
 </div>
 
 <div class="glass tickerbar" aria-label="Stock ticker"><div class="ticker" id="tickerTrack"></div></div>
@@ -295,6 +296,15 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
   <div class="dlgbtns">
     <button class="ghost" id="pickCancel" type="button">Cancel</button>
     <button class="join" id="pickSave" type="button" style="min-height:52px">Save</button>
+  </div>
+</dialog>
+<dialog id="tickerDlg">
+  <h3>Ticker symbols</h3>
+  <p style="color:var(--muted);font-size:14px;margin:0 0 10px">Comma-separated symbols for the bottom ticker, e.g. ^OMXSPI, AAPL, EURSEK=X. Saved on this screen only.</p>
+  <input id="tickerIn" type="text" autocomplete="off" spellcheck="false">
+  <div class="dlgbtns">
+    <button class="ghost" id="tickerCancel" type="button">Cancel</button>
+    <button class="join" id="tickerSave" type="button" style="min-height:52px">Save</button>
   </div>
 </dialog>
 <div id="toast" role="status"></div>
@@ -397,18 +407,25 @@ function loadBackground(){
 
 /* ---------- bottom stock ticker ---------- */
 var TICKER_SYMBOLS = ["^OMXSPI","^GSPC","^DJI","^IXIC","AAPL","MSFT","NVDA","AMZN","TSLA","META","GOOGL","AMD","EURSEK=X","USDSEK=X"];
+function tickerSymbols(){
+  try {
+    var s = (localStorage.getItem("putte-ticker-symbols") || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean);
+    if (s.length) return s;
+  } catch (e) {}
+  return TICKER_SYMBOLS;
+}
 var tickerTimer;
 function tickerFetch(){
   if (window.__TICKER_DATA__) return Promise.resolve(window.__TICKER_DATA__);
   /* primary: the bar PC fetches Yahoo itself (GET /api/ticker, cached 60 s server-side) -
      a browser User-Agent is what Yahoo usually demands, and the bar PC has internet */
-  return api("/api/ticker").then(function(d){
+  return api("/api/ticker?symbols=" + encodeURIComponent(tickerSymbols().join(","))).then(function(d){
     if (d && d.quoteResponse) return d;
     throw new Error("no ticker from the bar PC");
   }).catch(function(){
     /* fallback: direct client-side fetch */
     if (typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
-    var u = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + encodeURIComponent(TICKER_SYMBOLS.join(",")) + "&fields=symbol,regularMarketPrice,regularMarketChangePercent";
+    var u = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + encodeURIComponent(tickerSymbols().join(",")) + "&fields=symbol,regularMarketPrice,regularMarketChangePercent";
     var ctl = window.AbortController ? new AbortController() : null, tm = null;
     var opt = { headers: { "Accept": "application/json" } };
     if (ctl) { opt.signal = ctl.signal; tm = setTimeout(function(){ ctl.abort(); }, 9000); }
@@ -690,6 +707,24 @@ document.addEventListener("click", function(e){
 });
 document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeMenu(); });
 $("appsEdit").addEventListener("click", function(){ closeMenu(); openPick(); });
+/* ticker symbol configuration (saved per screen in localStorage) */
+$("tickerEdit").addEventListener("click", function(){
+  closeMenu();
+  $("tickerIn").value = tickerSymbols().join(", ");
+  var dlg = $("tickerDlg");
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+});
+$("tickerCancel").addEventListener("click", function(){ $("tickerDlg").close(); });
+$("tickerSave").addEventListener("click", function(){
+  var syms = $("tickerIn").value.split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+  try {
+    if (syms.length) localStorage.setItem("putte-ticker-symbols", syms.join(","));
+    else localStorage.removeItem("putte-ticker-symbols");
+  } catch (e) {}
+  $("tickerDlg").close();
+  loadTicker();
+  toast(syms.length ? syms.length + " ticker symbols saved" : "Ticker reset to default symbols");
+});
 $("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
 $("pickSave").addEventListener("click", function(){
   var ids = [];
