@@ -1,4 +1,4 @@
-# update-putte.ps1 - pull the newest putte-news branch from GitHub and install it over C:\kastrup.
+# update-putte.ps1 - pull the newest main branch from GitHub and install it over C:\kastrup.
 # Safe to run any time: kastrup.env, sign-in tokens and logs in C:\kastrup are kept.
 $ErrorActionPreference = "Stop"
 $git = "git"
@@ -10,11 +10,11 @@ $src = "C:\putte-src"
 $dst = "C:\kastrup"
 
 if (-not (Test-Path "$src\.git")) {
-    & $git clone -b putte-news https://github.com/hormar0/Putte.git $src
+    & $git clone -b main https://github.com/hormar0/Putte.git $src
 } else {
-    & $git -C $src fetch origin putte-news
-    & $git -C $src checkout putte-news
-    & $git -C $src reset --hard origin/putte-news
+    & $git -C $src fetch origin main
+    & $git -C $src checkout main
+    & $git -C $src reset --hard origin/main
 }
 
 # install the app files over the running install (env, tokens, data stay)

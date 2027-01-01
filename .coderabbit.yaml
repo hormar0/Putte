@@ -7,9 +7,9 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-    # Required because PRs merge into putte-news, not GitHub's default branch (main)
+    # PRs merge into main (the default branch)
     base_branches:
-      - "^putte-news$"
+      - "^main$"
     auto_incremental_review: true
     auto_pause_after_reviewed_commits: 2
   # Keep reviews focused on code (MEMORY.md is already covered by !**/*.md)

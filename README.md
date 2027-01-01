@@ -111,7 +111,7 @@ The following files are referenced by installers and docs but are **not** in thi
 `data/putte.log` — what happened. `putte.env` — room settings. The Teams button selectors (bar mode) sit at the top of the Teams section in `putte.py`.
 
 
-## Branch `putte-news`
+## Branch `main`
 
 This branch adds the full app code (`app/`, `bin/`) on top of the installers, with two changes in the console:
 
@@ -121,7 +121,7 @@ This branch adds the full app code (`app/`, `bin/`) on top of the installers, wi
 ### Install from git on the bar PC (Windows)
 
 ```
-git clone -b putte-news https://github.com/hormar0/Putte.git C:\putte-src
+git clone -b main https://github.com/hormar0/Putte.git C:\putte-src
 cd C:\putte-src
 Install_Putte.bat
 ```
@@ -131,7 +131,7 @@ Copy `app/static/icon-192.png` and `icon-512.png` from your existing Kastrup.zip
 ## Branches and pull requests
 
 * **`vibe/<topic>-d42cc3`** — every change is developed on its own `vibe/*` branch (e.g. `vibe/coderabbit-auto-review-d42cc3`) and sent in as a pull request from that branch. **We work from the `vibe` branches, not from `main`.**
-* **`putte-news`** — the branch the bar PC installs and runs from (`update-putte.ps1` pulls `putte-news`); PRs from `vibe/*` branches are merged into it.
+* **`main`** — the branch the bar PC installs and runs from (`update-putte.ps1` pulls `main`); PRs from `vibe/*` branches are merged into it.
 * **`main`** — public/docs branch only; do not run the app from it.
 
-Every pull request **targeting `putte-news`** gets a **full CodeRabbit review automatically** — configured in [`.coderabbit.yaml`](.coderabbit.yaml) via `reviews.auto_review.enabled: true` and `reviews.auto_review.base_branches: ["^putte-news$"]` (PRs merge into `putte-news`, not the default branch `main`). CodeRabbit reviews need **no GitHub Actions workflow** — that refers to CodeRabbit reviews only, not to lint/test CI workflows. Markdown files are excluded so reviews focus on code. If a PR is ever opened outside the auto-review, comment `@coderabbitai full review` on it.
+Every pull request **targeting `main`** gets a **full CodeRabbit review automatically** — configured in [`.coderabbit.yaml`](.coderabbit.yaml) via `reviews.auto_review.enabled: true` and `reviews.auto_review.base_branches: ["^main$"]` (PRs merge into `main`, the default branch). CodeRabbit reviews need **no GitHub Actions workflow** — that refers to CodeRabbit reviews only, not to lint/test CI workflows. Markdown files are excluded so reviews focus on code. If a PR is ever opened outside the auto-review, comment `@coderabbitai full review` on it.
