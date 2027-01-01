@@ -7,12 +7,8 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-    # PRs merge into main (the default branch)
-    base_branches:
-      - "^main$"
     auto_incremental_review: true
     auto_pause_after_reviewed_commits: 2
-  # Keep reviews focused on code (MEMORY.md is already covered by !**/*.md)
   path_filters:
     - "!**/*.md"
   path_instructions:
