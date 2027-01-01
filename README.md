@@ -111,9 +111,9 @@ The following files are referenced by installers and docs but are **not** in thi
 `data/putte.log` — what happened. `putte.env` — room settings. The Teams button selectors (bar mode) sit at the top of the Teams section in `putte.py`.
 
 
-## Branch `main`
+## The `main` branch
 
-This branch adds the full app code (`app/`, `bin/`) on top of the installers, with two changes in the console:
+`main` is the single main branch: it carries the full app code (`app/`, `bin/`) on top of the installers, and the bar PC installs and runs from it. Two console features on top:
 
 * **News tab** next to Now / Day / Week: business-news headlines from Reuters and CIO.com (`/api/news`, cached 5 minutes).
 * **Click a meeting to open it directly in Teams** (Now list, Day timeline, Week grid): on the tablet it opens the Teams app at that meeting via deep link; on the bar it joins that meeting on the TV.
@@ -130,8 +130,7 @@ Copy `app/static/icon-192.png` and `icon-512.png` from your existing Kastrup.zip
 
 ## Branches and pull requests
 
-* **`vibe/<topic>-d42cc3`** — every change is developed on its own `vibe/*` branch (e.g. `vibe/coderabbit-auto-review-d42cc3`) and sent in as a pull request from that branch. **We work from the `vibe` branches, not from `main`.**
-* **`main`** — the branch the bar PC installs and runs from (`update-putte.ps1` pulls `main`); PRs from `vibe/*` branches are merged into it.
-* **`main`** — public/docs branch only; do not run the app from it.
+* **`main`** — the single main branch: the bar PC installs and runs from it (`update-putte.ps1` pulls `main`), and every PR targets it.
+* **`vibe/<topic>-d42cc3`** — new work is branched from the latest `main` onto its own `vibe/*` branch and sent in as a PR targeting `main`. Never push directly to `main`; never merge without approval.
 
-Every pull request **targeting `main`** gets a **full CodeRabbit review automatically** — configured in [`.coderabbit.yaml`](.coderabbit.yaml) via `reviews.auto_review.enabled: true` and `reviews.auto_review.base_branches: ["^main$"]` (PRs merge into `main`, the default branch). CodeRabbit reviews need **no GitHub Actions workflow** — that refers to CodeRabbit reviews only, not to lint/test CI workflows. Markdown files are excluded so reviews focus on code. If a PR is ever opened outside the auto-review, comment `@coderabbitai full review` on it.
+Every pull request **targeting `main`** gets a **full CodeRabbit review automatically** — configured in [`.coderabbit.yaml`](.coderabbit.yaml) via `reviews.auto_review.enabled: true` (`main` is the default branch). CodeRabbit reviews need **no GitHub Actions workflow** — that refers to CodeRabbit reviews only, not to lint/test CI workflows. Markdown files are excluded so reviews focus on code. If a PR is ever opened outside the auto-review, comment `@coderabbitai full review` on it.
