@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="icon" href="/favicon.svg">
+<link rel="icon" href="/static/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/static/manifest.webmanifest">
 <style>
 :root{
   --navy:#0A1B39; --navy2:#10264D; --glass:rgba(12,24,48,.56); --line:rgba(255,255,255,.14);
@@ -48,10 +51,19 @@ h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em
 .credit{position:fixed;right:14px;bottom:8px;z-index:8;margin:0;font:500 11.5px/1.3 var(--body);color:rgba(243,238,228,.62);text-shadow:0 1px 3px rgba(3,8,20,.8)}
 .credit a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(243,238,228,.28)}
 
+/* splash screen */
+#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  background:radial-gradient(80% 60% at 50% 42%,#15305A 0%,#0A1B39 78%);transition:opacity .6s ease}
+#splash.off{opacity:0;pointer-events:none}
+#splash img{width:min(36vh,36vw);border-radius:26px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+#splash b{font:700 22px/1 var(--head);letter-spacing:.16em;color:var(--text)}
+#splash b span{color:var(--copper)}
+
 /* top bar */
 .top{flex:0 0 auto;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:12px}
-.tile{width:42px;height:42px;border-radius:12px;background:var(--navy2);border:1px solid var(--line);display:grid;place-items:center;flex:0 0 auto}
+.tile{width:42px;height:42px;border-radius:12px;overflow:hidden;padding:0;background:transparent;border:0;flex:0 0 auto}
+.tile img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
 .brand b{display:block;font:700 18px/1 var(--head);letter-spacing:.14em}
 .brand b span{color:var(--copper)}
 .brand small{display:block;margin-top:5px;font:600 10.5px/1 var(--head);letter-spacing:.28em;color:var(--gold)}
@@ -70,28 +82,29 @@ h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em
 .hbtns{display:flex;gap:10px}
 
 /* permanent error bar - Hemvy alert style */
-#errBar{position:fixed;top:84px;left:22px;right:22px;z-index:20;display:flex;gap:14px;align-items:center;
+#errBar{position:fixed;top:84px;left:22px;right:22px;z-index:20;display:flex;gap:14px;align-items:center;pointer-events:none;
   padding:14px 16px 14px 18px;border-radius:16px;background:rgba(12,24,48,.88);border:1px solid var(--line);
   border-left:4px solid var(--crit);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   box-shadow:0 18px 40px rgba(3,8,20,.5);font-size:15px}
 #errBar[hidden]{display:none}
+#errBar button{pointer-events:auto}
 #errMsg{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #errBar .join.slim{padding:10px 22px;font-size:14px}
 #errBar .ghost{padding:10px 18px;font-size:13px}
 
 /* glass panels */
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 18px 50px rgba(3,8,20,.45)}
+.glass{background:rgba(10,20,42,.78);border:1px solid rgba(255,255,255,.18);border-radius:20px;backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);box-shadow:0 22px 60px rgba(3,8,20,.6)}
 
 /* main: one tab bar + one visible panel */
 .page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
-.tabbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px}
-.tabbtn{flex:1 1 auto;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 14px/1 var(--head);white-space:nowrap}
-.tabbtn.on{background:linear-gradient(180deg,var(--copper2),var(--copper));color:#1B1206;border-color:rgba(255,255,255,.4)}
-.tabbtn:active{filter:brightness(1.12)}
-.tabpanel{display:none}
-.tabpanel.on{display:flex}
+.tabbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;position:relative;z-index:5}
+.tabbtn{flex:1 1 auto;padding:12px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.26);border-top-color:rgba(255,255,255,.5);background:linear-gradient(165deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 42%,rgba(10,27,57,.38));backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -10px 18px rgba(255,255,255,.05),0 10px 26px rgba(2,8,20,.45);color:var(--muted);font:600 14px/1 var(--head);white-space:nowrap}
+.tabbtn.on{background:linear-gradient(165deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 42%,rgba(110,55,10,.30)),linear-gradient(180deg,var(--copper2),var(--copper));color:#1B1206;border-color:rgba(255,255,255,.4)}
+.tabbtn:active{filter:brightness(1.18)}
+.colsec.tabpanel{display:none}
+.colsec.tabpanel.on{display:flex;flex:1 1 auto}
 .colsec{min-height:0;padding:14px 16px;display:flex;flex-direction:column}
-.split{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.split{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .subsec{min-height:0;display:flex;flex-direction:column}
 .rowhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .tag{font:500 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 6px;white-space:nowrap}
@@ -100,6 +113,11 @@ h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em
 .vlist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
 .vlist.autoscroll{scrollbar-width:none}
 .vlist.autoscroll::-webkit-scrollbar{display:none}
+/* 2-column setup per tab: news flows into two plain text columns (multicol - grid/flex scroll containers glitch on the TV), meetings as a 2-col grid, tasks splits Todoist | Goals side by side */
+#newsList{columns:2;column-gap:28px}
+#meetList{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start}
+.card{min-width:0}
+.ncard{break-inside:avoid}
 
 /* rows */
 .card{width:auto;min-height:0;background:transparent;border:0;padding:10px 2px;display:block;color:inherit;text-decoration:none}
@@ -186,10 +204,11 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
   .tk{font-size:15px}
   #errBar{top:92px;font-size:16px}
 }
-@media (max-height:660px),(max-width:900px){ body{overflow:auto;height:auto;min-height:100dvh} .split{grid-template-rows:1fr} }
+@media (max-height:660px),(max-width:900px){ body{overflow:auto;height:auto;min-height:100dvh} .split{grid-template-columns:1fr} #meetList{grid-template-columns:1fr} #newsList{columns:1} }
 </style>
 </head>
 <body>
+<div id="splash"><img src="/static/putte-logo.png" alt="Putte"><b>PUTTE<span>.</span></b></div>
 <div class="scene" aria-hidden="true">
   <svg viewBox="0 0 1440 420" preserveAspectRatio="none">
     <path d="M0 250 C180 190 320 230 470 200 S760 150 930 190 1230 170 1440 210 V420 H0Z" fill="#1E3358" opacity=".85"/>
@@ -201,13 +220,12 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 <p class="credit" id="bgCredit" hidden></p>
 <header class="top">
   <div class="brand">
-    <span class="tile"><img src="/favicon.svg" width="26" height="26" alt="Putte logo"></span>
+    <span class="tile"><img src="/favicon.svg" alt="Putte logo"></span>
     <div><b>PUTTE<span>.</span></b><small>MEETING ROOM</small></div>
   </div>
   <div class="roomname"><span id="roomName">The Bar</span><span id="roomDetail"></span></div>
   <span class="tag" id="verTag" hidden></span>
   <div class="spacer"></div>
-  <div class="pill" title="Connection to the bar PC"><i class="dot warn" id="connDot"></i><span>bar PC</span></div>
   <div class="clockbox"><div class="clock" id="clock">--:--</div><small class="dateline" id="dateLine"></small></div>
   <div class="hbtns">
     <button class="gear" id="refreshBtn" type="button" aria-label="Refresh">⟳</button>
@@ -254,7 +272,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 </main>
 
 <footer class="glass appsbar" aria-label="Apps">
-  <div class="rowhead"><h2>Apps</h2><button class="ghost" id="appsEdit" type="button">Customize</button><span class="motto" style="margin-left:auto">Alltid startklar</span></div>
+  <div class="rowhead"><h2>Apps</h2><span class="motto" style="margin-left:auto">Alltid startklar</span></div>
   <div class="hscroll" id="appsList"></div>
 </footer>
 
@@ -280,7 +298,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 (function(){
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
-var PAGE_VERSION = "1.42"; /* TV auto-reloads when the server version differs */
+var PAGE_VERSION = "1.48"; /* TV auto-reloads when the server version differs */
 var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
 
 function askPin(){
@@ -301,7 +319,7 @@ var errFlags = { state:false, news:false, meetings:false, apps:false, todoist:fa
 function renderErr(){
   var any = errFlags.state || errFlags.news || errFlags.meetings || errFlags.apps || errFlags.todoist || errFlags.goals;
   $("errBar").hidden = !any;
-  $("connDot").className = "dot " + (any ? "crit" : "ok");
+  var cd = $("connDot"); if (cd) cd.className = "dot " + (any ? "crit" : "ok");
 }
 function showErr(part, e){
   errFlags[part] = true;
@@ -430,8 +448,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tabbtn"), function(b){
 })();
 
 /* ---------- row 1: news (one horizontal row) ---------- */
-var newsTimer, newsAuto;
-function stopNewsAuto(){ if (newsAuto) { clearInterval(newsAuto); newsAuto = null; } }
+var newsTimer;
 function loadNews(){
   clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 300000);
   return api("/api/news").then(function(d){
@@ -439,11 +456,11 @@ function loadNews(){
     var feeds = (d && d.feeds) || [], all = [];
     feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push({ title: it.title, link: it.link, published: it.published, feed: f.name }); }); });
     all.sort(function(a,b){ return (b.published || 0) - (a.published || 0); });
-    var el = $("newsList"); el.innerHTML = ""; stopNewsAuto();
+    var el = $("newsList"); el.innerHTML = "";
     if (!all.length) {
       el.innerHTML = '<div class="card ncard"><b>No headlines right now.</b><small>Reuters Business · CIO.com</small></div>';
     } else {
-      var shown = all.slice(0, 18);
+      var shown = all.slice(0, 24);
       var build = function(it){
         var a = document.createElement("a"); a.className = "card ncard";
         a.href = it.link || "#"; a.target = "_blank"; a.rel = "noopener";
@@ -452,22 +469,8 @@ function loadNews(){
         return a;
       };
       shown.forEach(function(it){ el.appendChild(build(it)); });
-      /* TV has no scrollbar: when the list is taller than the column, scroll it slowly
-         top->bottom and loop (JS scrollTop, NO transform on the flex item) so every
-         headline stays readable and nothing overlaps. */
-      stopNewsAuto();
-      if (el.scrollHeight > el.clientHeight + 8) {
-        el.classList.add("autoscroll");
-        var pos = 0, hold = 0;
-        newsAuto = setInterval(function(){
-          if (!el.isConnected) { stopNewsAuto(); return; }
-          var max = el.scrollHeight - el.clientHeight;
-          if (pos >= max) { hold++; if (hold >= 30) { pos = 0; hold = 0; } } else { pos += 1; hold = 0; }
-          el.scrollTop = pos;
-        }, 40);
-      } else {
-        el.classList.remove("autoscroll");
-      }
+      /* no JS autoscroll: animating scrollTop on the TV browser makes rows paint on top of
+         each other - the list is a plain 2-column block and just scrolls by touch if needed */
     }
     var tag = $("newsTag"); tag.hidden = false; tag.textContent = all.length + " headlines";
   }).catch(function(e){
@@ -660,7 +663,6 @@ $("gearBtn").addEventListener("click", function(){
     toast("Opening Windows Settings on the bar PC\u2026");
   }).catch(function(){ toast("Could not open Windows Settings"); });
 });
-$("appsEdit").addEventListener("click", openPick);
 $("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
 $("pickSave").addEventListener("click", function(){
   var ids = [];
@@ -670,6 +672,9 @@ $("pickSave").addEventListener("click", function(){
 });
 
 /* ---------- start ---------- */
+function hideSplash(){ var s = $("splash"); if (s) s.classList.add("off"); }
+window.addEventListener("load", function(){ setTimeout(hideSplash, 900); });
+setTimeout(hideSplash, 2800); /* fallback: never leave the splash stuck */
 function loadAll(){ loadNews(); loadMeetings(); loadApps(); loadBackground(); loadTicker(); loadTodoist(); loadGoals(); }
 loadAll();
 document.addEventListener("visibilitychange", function(){
