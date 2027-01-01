@@ -1,18 +1,18 @@
 # CodeRabbit configuration — auto full review on every pull request.
 # No GitHub Actions workflow needed: CodeRabbit reads this file from the
-# default branch and reviews each PR automatically when it is opened or updated.
+# PR branch / default branch and reviews each PR automatically.
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 version: 2
 
 reviews:
   auto_review:
     enabled: true
-    # Ask for a full review (not just a summary) on every PR.
-    instructions: >
-      Perform a full review of every pull request: correctness, security,
-      error handling, and style. Post actionable findings with file:line
-      references and suggestions.
-
-# Keep reviews focused on real code changes.
-path_filters:
-  - "!**/*.md"
-  - "!**/MEMORY.md"
+  # Ask for a full review (not just a summary) on every PR.
+  instructions: >
+    Perform a full review of every pull request: correctness, security,
+    error handling, and style. Post actionable findings with file:line
+    references and suggestions.
+  # Keep reviews focused on real code changes.
+  path_filters:
+    - "!**/*.md"
+    - "!**/MEMORY.md"
