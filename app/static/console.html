@@ -97,10 +97,13 @@ h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em
 
 /* main: one tab bar + one visible panel */
 .page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
-.tabbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;position:relative;z-index:5}
-.tabbtn{flex:1 1 auto;padding:12px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.26);border-top-color:rgba(255,255,255,.5);background:linear-gradient(165deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 42%,rgba(10,27,57,.38));backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -10px 18px rgba(255,255,255,.05),0 10px 26px rgba(2,8,20,.45);color:var(--muted);font:600 14px/1 var(--head);white-space:nowrap}
-.tabbtn.on{background:linear-gradient(165deg,rgba(255,255,255,.30),rgba(255,255,255,.08) 42%,rgba(110,55,10,.30)),linear-gradient(180deg,var(--copper2),var(--copper));color:#1B1206;border-color:rgba(255,255,255,.4)}
-.tabbtn:active{filter:brightness(1.18)}
+/* connected tab bar: flat inactive tabs on a thin shared bottom line, amber underline on the active tab */
+.tabbar{flex:0 0 auto;display:flex;gap:4px;padding:0 12px;position:relative;z-index:5;border-bottom:1px solid rgba(191,230,255,.16)}
+.tabbtn{flex:1 1 auto;min-height:44px;padding:12px 18px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--muted);font:600 14px/1 var(--head);white-space:nowrap;position:relative;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabbtn:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.tabbtn:active{background:rgba(255,255,255,.06)}
+.tabbtn:focus-visible{outline:2px solid var(--copper2);outline-offset:-2px}
+.tabbtn.on{background:transparent;color:var(--text);border-bottom:3px solid #FF8C1A}
 .colsec.tabpanel{display:none}
 .colsec.tabpanel.on{display:flex;flex:1 1 auto}
 .colsec{min-height:0;padding:14px 16px;display:flex;flex-direction:column}
@@ -241,10 +244,10 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
 </div>
 
 <main class="page">
-  <nav class="tabbar glass" aria-label="Views">
+  <nav class="tabbar" role="tablist" aria-label="Views">
     <button class="tabbtn on" type="button" data-tab="meetings" role="tab" aria-selected="true">Meetings</button>
     <button class="tabbtn" type="button" data-tab="news" role="tab" aria-selected="false">News</button>
-    <button class="tabbtn" type="button" data-tab="tasks" role="tab" aria-selected="false">Todoist &amp; Goals</button>
+    <button class="tabbtn" type="button" data-tab="tasks" role="tab" aria-selected="false">Todo</button>
   </nav>
 
   <section class="glass colsec tabpanel on" id="panel-meetings" aria-label="Meetings today">
@@ -257,10 +260,10 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
     <div class="vlist" id="newsList"></div>
   </section>
 
-  <section class="glass colsec tabpanel" id="panel-tasks" aria-label="Todoist and goals">
+  <section class="glass colsec tabpanel" id="panel-tasks" aria-label="Todo and goals">
     <div class="split">
       <div class="subsec">
-        <div class="rowhead"><h2>Todoist</h2><span class="tag" id="todoTag" hidden></span></div>
+        <div class="rowhead"><h2>Tasks</h2><span class="tag" id="todoTag" hidden></span></div>
         <div class="vlist" id="todoList"></div>
       </div>
       <div class="subsec">
@@ -427,7 +430,7 @@ function loadTicker(){
   return tickerFetch().then(renderTicker).catch(function(){ renderTicker(null); });
 }
 
-/* ---------- tabs: Meetings / News / Todoist & Goals ---------- */
+/* ---------- tabs: Meetings / News / Todo ---------- */
 var TAB_IDS = ["meetings", "news", "tasks"];
 function selectTab(id){
   if (TAB_IDS.indexOf(id) < 0) id = "meetings";
@@ -551,7 +554,7 @@ function join(m, btn){
   });
 }
 
-/* ---------- tab 3: Todoist tasks + goals from the Word document ---------- */
+/* ---------- tab 3: Todo tasks + goals from the Word document ---------- */
 var todoTimer, goalsTimer;
 function loadTodoist(){
   clearTimeout(todoTimer); todoTimer = setTimeout(loadTodoist, 120000);
@@ -559,8 +562,17 @@ function loadTodoist(){
     clearErr("todoist");
     var el = $("todoList"); el.innerHTML = "";
     var tasks = (d && d.tasks) || [];
-    if (d && d.configured === false) {
-      el.innerHTML = '<div class="card ncard"><b>Todoist not connected</b><small>' + ((d.error && d.error.message) || "set TODOIST_API_TOKEN") + '</small></div>';
+    var err = d && d.error;
+    var ERR = { no_token: "Set TODOIST_API_TOKEN in kastrup.env to show tasks here",
+                invalid_token: "Todoist rejected the token (401/403) - check TODOIST_API_TOKEN in kastrup.env",
+                rate_limited: "Todoist rate limit hit (429) - the console retries shortly",
+                todoist_down: "Cannot reach api.todoist.com - check the bar PC's internet",
+                bad_response: "Todoist returned an unreadable response",
+                todoist_http: "Todoist returned an HTTP error" };
+    if (err && err.code && ERR[err.code]) {
+      el.innerHTML = '<div class="card ncard err"><b>Todoist unavailable</b><small>' + ERR[err.code] + '</small></div>';
+    } else if (d && d.configured === false) {
+      el.innerHTML = '<div class="card ncard"><b>Todoist not connected</b><small>' + ((err && err.message) || "set TODOIST_API_TOKEN") + '</small></div>';
     } else if (!tasks.length) {
       el.innerHTML = '<div class="card ncard"><b>No open tasks.</b><small>Todoist</small></div>';
     } else {
