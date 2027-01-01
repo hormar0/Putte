@@ -1244,7 +1244,7 @@ def _http_json(opener, url, timeout=12):
         return json.loads(r.read().decode("utf-8"))
 
 
-def _yahoo_quotes():
+def _yahoo_quotes(symbols=None):
     """Yahoo v7 quote WITH cookie+crumb. Since 2023 Yahoo 401s plain v7 requests,
     so grab a cookie from fc.yahoo.com, then a crumb, then call v7 with both."""
     cj = http.cookiejar.CookieJar()
@@ -1264,16 +1264,18 @@ def _yahoo_quotes():
                 break
         except Exception as e:
             log("ticker getcrumb failed on %s: %s" % (base, e))
-    url = (host + "/v7/finance/quote?symbols=" + urllib.parse.quote(TICKER_SYMBOLS)
+    sym_str = ",".join(symbols) if symbols else TICKER_SYMBOLS
+    url = (host + "/v7/finance/quote?symbols=" + urllib.parse.quote(sym_str)
            + "&fields=symbol,regularMarketPrice,regularMarketChangePercent")
     if crumb:
         url += "&crumb=" + urllib.parse.quote(crumb)
     return _http_json(op, url, 12)
 
 
-def _stooq_quotes():
+def _stooq_quotes(symbols=None):
     """Stooq free JSON quotes for the stock/index symbols (no key, plain GET)."""
-    syms = [s for s in TICKER_SYMBOLS.split(",") if s in _STOOQ_MAP]
+    src = symbols if symbols else TICKER_SYMBOLS.split(",")
+    syms = [s for s in src if s in _STOOQ_MAP]
     if not syms:
         return []
     url = ("https://stooq.com/q/l/?s=" + urllib.parse.quote(",".join(_STOOQ_MAP[s] for s in syms))
@@ -1317,15 +1319,16 @@ def _fx_quotes():
     return out
 
 
-def ticker_payload():
+def ticker_payload(symbols=None):
     """Quotes fetched BY THE BAR PC (the TV page just reads /api/ticker).
     Primary: Yahoo v7 with cookie+crumb (plain v7 gets 401). Fallback: Stooq (stocks/indices)
-    + Frankfurter (SEK FX). Cached 60 s; keeps last good payload on total failure."""
-    if time.time() - _ticker_cache["at"] < 60 and _ticker_cache["data"] is not None:
+    + Frankfurter (SEK FX). Cached 60 s for the default symbol set only; keeps last good
+    payload on total failure. `symbols` is an optional validated list from ?symbols=."""
+    if symbols is None and time.time() - _ticker_cache["at"] < 60 and _ticker_cache["data"] is not None:
         return _ticker_cache["data"]
     result, src = [], ""
     try:
-        d = _yahoo_quotes()
+        d = _yahoo_quotes(symbols)
         result = [q for q in (((d or {}).get("quoteResponse") or {}).get("result") or [])
                   if q.get("regularMarketPrice") is not None]
         if result:
@@ -1334,7 +1337,7 @@ def ticker_payload():
         log("ticker yahoo failed: %s" % e)
     if not result:
         try:
-            result = _stooq_quotes() + _fx_quotes()
+            result = _stooq_quotes(symbols) + _fx_quotes()
             if result:
                 src = "stooq+fx"
         except Exception as e:
@@ -1344,7 +1347,8 @@ def ticker_payload():
         data = _ticker_cache["data"] or {"quoteResponse": {"result": [], "error": None}}
     else:
         data = {"quoteResponse": {"result": result, "error": None}, "source": src}
-    _ticker_cache.update(at=time.time(), data=data)
+    if symbols is None:
+        _ticker_cache.update(at=time.time(), data=data)
     return data
 
 
@@ -3299,7 +3303,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/api/news":
                 return self._json({"ok": True, "feeds": news_payload()})
             if path == "/api/ticker":
-                return self._json(ticker_payload())
+                syms = None
+                q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                raw_syms = (q.get("symbols") or [""])[0]
+                if raw_syms:
+                    cand = [s.strip() for s in raw_syms.split(",") if re.match(r"^[A-Za-z0-9^.\-=]{1,12}$", s.strip())]
+                    if cand:
+                        syms = cand[:20]
+                return self._json(ticker_payload(syms))
             if path == "/api/todoist":
                 return self._json(todoist_payload())
             if path == "/api/goals":
