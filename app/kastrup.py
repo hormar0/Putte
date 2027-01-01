@@ -1351,39 +1351,72 @@ def ticker_payload():
 # ---------------------------------------------------------------- todoist + goals (console tabs)
 
 _todoist_cache = {"at": 0.0, "data": None}
-TODOIST_TASKS_URL = "https://api.todoist.com/rest/v2/tasks"
+# Todoist unified API v1 (REST v2 / Sync v9 were shut down 2026-02-10). Lowercase paths only.
+TODOIST_API_BASE = "https://api.todoist.com/api/v1"
+TODOIST_TASKS_URL = TODOIST_API_BASE + "/tasks"
+
+
+def _todoist_err(code, message):
+    return {"ok": False, "configured": True, "tasks": [],
+            "error": {"code": code, "message": message}}
 
 
 def todoist_payload():
-    """Active Todoist tasks, fetched BY THE BAR PC with TODOIST_API_TOKEN. Cached 120 s; keeps last good payload on failure."""
+    """Active Todoist tasks via API v1, fetched BY THE BAR PC with TODOIST_API_TOKEN.
+    Cached 120 s; keeps last good payload on transient failure. Never logs the token."""
     token = cfg("TODOIST_API_TOKEN")
     if not token:
         return {"ok": True, "configured": False, "tasks": [],
-                "error": {"code": "no_token", "message": "Set TODOIST_API_TOKEN in kastrup.env to show Todoist here"}}
+                "error": {"code": "no_token",
+                          "message": "Set TODOIST_API_TOKEN in kastrup.env (Todoist > Settings > Integrations > Developer) to show tasks here"}}
     if time.time() - _todoist_cache["at"] < 120 and _todoist_cache["data"] is not None:
         return _todoist_cache["data"]
+    tasks = []
     try:
-        req = urllib.request.Request(TODOIST_TASKS_URL,
-                                     headers={"Authorization": "Bearer " + token,
-                                              "User-Agent": "Putte/" + VERSION})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            raw = json.loads(r.read().decode("utf-8"))
-        tasks = []
-        for t in raw:
-            if not isinstance(t, dict):
-                continue
-            due = t.get("due") or {}
-            tasks.append({"id": t.get("id"),
-                          "content": t.get("content", ""),
-                          "due": due.get("date"),
-                          "priority": t.get("priority", 1),
-                          "url": "https://app.todoist.com/app/task/%s" % t.get("id")})
+        cursor = None
+        for _ in range(5):  # follow next_cursor pagination, bounded
+            url = TODOIST_TASKS_URL + ("?cursor=" + urllib.parse.quote(str(cursor)) if cursor else "")
+            req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token,
+                                                        "User-Agent": "Putte/" + VERSION})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                if not (200 <= r.status < 300):
+                    raise RuntimeError("HTTP %d" % r.status)
+                raw = json.loads(r.read().decode("utf-8"))
+            # API v1 shape: {"results": [...], "next_cursor": "..." | null}
+            if not isinstance(raw, dict) or not isinstance(raw.get("results"), list):
+                raise ValueError("unexpected JSON shape")
+            for t in raw["results"]:
+                if not isinstance(t, dict):
+                    continue
+                due = t.get("due") or {}
+                tasks.append({"id": str(t.get("id", "")),  # opaque string ID - never cast to int
+                              "content": t.get("content", ""),
+                              "due": due.get("date"),
+                              "priority": t.get("priority", 1),
+                              "url": "https://app.todoist.com/app/task/%s" % t.get("id", "")})
+            cursor = raw.get("next_cursor")
+            if not cursor:
+                break
         tasks.sort(key=lambda t: (t["due"] or "9999-12-31", -t["priority"], t["content"].lower()))
         data = {"ok": True, "configured": True, "tasks": tasks, "error": None}
-    except Exception as e:
-        log("todoist failed: %s" % e)
-        data = _todoist_cache["data"] or {"ok": False, "configured": True, "tasks": [],
-                                           "error": {"code": "todoist_down", "message": str(e)[:140]}}
+    except urllib.error.HTTPError as e:
+        # e carries the URL only - never the Authorization header/token
+        if e.code in (401, 403):
+            data = _todoist_err("invalid_token", "Todoist rejected the token (HTTP %d) - check TODOIST_API_TOKEN in kastrup.env" % e.code)
+        elif e.code == 429:
+            data = _todoist_err("rate_limited", "Todoist rate limit hit (HTTP 429) - the console retries shortly")
+        else:
+            data = _todoist_err("todoist_http", "Todoist returned HTTP %d" % e.code)
+        log("todoist HTTP %d" % e.code)
+    except (urllib.error.URLError, TimeoutError, OSError):
+        log("todoist unreachable")
+        data = _todoist_err("todoist_down", "Cannot reach api.todoist.com - check the bar PC's internet connection")
+    except (ValueError, json.JSONDecodeError):
+        log("todoist bad response")
+        data = _todoist_err("bad_response", "Todoist returned an unreadable response")
+    except Exception:
+        log("todoist failed")
+        data = _todoist_cache["data"] or _todoist_err("todoist_down", "Todoist request failed")
     _todoist_cache.update(at=time.time(), data=data)
     return data
 
