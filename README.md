@@ -96,3 +96,7 @@ Install_Putte.bat
 ```
 
 Copy `app/static/icon-192.png` and `icon-512.png` from your existing Kastrup.zip if the icons are missing (git here carries text files only).
+
+## Pull requests
+
+Every pull request gets a **full CodeRabbit review automatically** — configured in [`.coderabbit.yaml`](.coderabbit.yaml) (`reviews.auto_review.enabled: true`), read from this branch, no GitHub Actions workflow involved. Markdown files are excluded so reviews focus on code. If a PR is ever opened outside the auto-review, comment `@coderabbitai full review` on it.
