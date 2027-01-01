@@ -1,0 +1,19 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Install the newest Kastrup.zip from Download, then restart Kastrup.
+DL="${KASTRUP_DOWNLOAD:-/sdcard/Download}"
+if [ ! -r "$DL" ]; then
+  echo "Termux can't see the Download folder yet."
+  echo "Type termux-setup-storage, tap Allow, then run kastrup-update again."
+  exit 1
+fi
+f=$(ls -t "$DL"/Kastrup*.zip "$DL"/*/Kastrup*.zip 2>/dev/null | head -1)
+if [ -z "$f" ]; then
+  echo "There's no Kastrup.zip in Download. Download it from Claude, then run kastrup-update again."
+  exit 1
+fi
+echo "Installing from: $f"
+rm -rf "$HOME/kastrup_pkg"
+unzip -oq "$f" -d "$HOME/kastrup_pkg" || { echo "That zip couldn't be opened. Download Kastrup.zip again."; exit 1; }
+[ -f "$HOME/kastrup_pkg/Kastrup/setup_tablet.sh" ] || { echo "That zip isn't a Kastrup package. Download Kastrup.zip again."; exit 1; }
+bash "$HOME/kastrup_pkg/Kastrup/setup_tablet.sh" --quiet || exit 1
+exec bash "$HOME/kastrup/start.sh"

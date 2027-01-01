@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A1B39">
+<title>Putte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{
+  --navy:#0A1B39; --navy2:#10264D; --glass:rgba(12,24,48,.56); --line:rgba(255,255,255,.14);
+  --copper:#C88A3E; --copper2:#E3B27A; --gold:#BFB182; --amber:#E9A94D; --dayglo:#F26A21;
+  --good:#5FBF8A; --warn:#E6A93C; --crit:#E8724A;
+  --text:#F3EEE4; --muted:rgba(243,238,228,.64);
+  --head:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  height:100dvh;overflow:hidden;
+  background:var(--navy);color:var(--text);
+  font:400 15px/1.45 var(--body);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;gap:14px;
+  padding:16px 22px 10px;max-width:1440px;margin:0 auto;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;
+}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--copper2);outline-offset:3px}
+h2{margin:0;font:600 14px/1.2 var(--head);color:var(--gold);letter-spacing:.02em}
+
+/* landscape behind the glass (Hemvy scene, Unsplash photo fades in on top) */
+.scene{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(90% 60% at 78% 18%,rgba(233,169,77,.20),transparent 60%),
+  linear-gradient(180deg,#0B1D3E 0%,#15305A 52%,#2A3E62 70%,#0A1B39 100%)}
+.scene svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%}
+.scene .photo{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity 1.4s ease}
+.scene .photo.on{opacity:1}
+.scene .scrim{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;background:
+  linear-gradient(180deg,rgba(10,27,57,.62) 0%,rgba(10,27,57,.30) 38%,rgba(10,27,57,.42) 62%,rgba(10,27,57,.78) 100%)}
+.scene.photo-on .scrim{opacity:1}
+.credit{position:fixed;right:14px;bottom:8px;z-index:8;margin:0;font:500 11.5px/1.3 var(--body);color:rgba(243,238,228,.62);text-shadow:0 1px 3px rgba(3,8,20,.8)}
+.credit a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(243,238,228,.28)}
+
+/* top bar */
+.top{flex:0 0 auto;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.tile{width:42px;height:42px;border-radius:12px;background:var(--navy2);border:1px solid var(--line);display:grid;place-items:center;flex:0 0 auto}
+.brand b{display:block;font:700 18px/1 var(--head);letter-spacing:.14em}
+.brand b span{color:var(--copper)}
+.brand small{display:block;margin-top:5px;font:600 10.5px/1 var(--head);letter-spacing:.28em;color:var(--gold)}
+.roomname{margin-left:8px;padding-left:18px;border-left:1px solid var(--line);font:600 15px/1.2 var(--head)}
+.roomname span{display:block;font:400 12.5px/1.3 var(--body);color:var(--muted)}
+.spacer{flex:1}
+.pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.dot.ok{background:var(--good);box-shadow:0 0 8px var(--good)}
+.dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.dot.crit{background:var(--crit);box-shadow:0 0 8px var(--crit)}
+.clockbox{text-align:right}
+.clock{font:500 30px/1 var(--mono);letter-spacing:.02em}
+.dateline{display:block;margin-top:4px;font:600 11px/1 var(--mono);color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.gear{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:20px;color:var(--copper2)}
+.hbtns{display:flex;gap:10px}
+
+/* permanent error bar - Hemvy alert style */
+#errBar{position:fixed;top:84px;left:22px;right:22px;z-index:20;display:flex;gap:14px;align-items:center;
+  padding:14px 16px 14px 18px;border-radius:16px;background:rgba(12,24,48,.88);border:1px solid var(--line);
+  border-left:4px solid var(--crit);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:0 18px 40px rgba(3,8,20,.5);font-size:15px}
+#errBar[hidden]{display:none}
+#errMsg{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#errBar .join.slim{padding:10px 22px;font-size:14px}
+#errBar .ghost{padding:10px 18px;font-size:13px}
+
+/* glass panels */
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 18px 50px rgba(3,8,20,.45)}
+
+/* main: one tab bar + one visible panel */
+.page{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.tabbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px}
+.tabbtn{flex:1 1 auto;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 14px/1 var(--head);white-space:nowrap}
+.tabbtn.on{background:linear-gradient(180deg,var(--copper2),var(--copper));color:#1B1206;border-color:rgba(255,255,255,.4)}
+.tabbtn:active{filter:brightness(1.12)}
+.tabpanel{display:none}
+.tabpanel.on{display:flex}
+.colsec{min-height:0;padding:14px 16px;display:flex;flex-direction:column}
+.split{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.subsec{min-height:0;display:flex;flex-direction:column}
+.rowhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tag{font:500 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 6px;white-space:nowrap}
+.vlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 2px 6px} /* block layout like the original ul.news: flex+overflow+backdrop-filter can glitch on the TV */
+.vlist::-webkit-scrollbar{width:8px}
+.vlist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+.vlist.autoscroll{scrollbar-width:none}
+.vlist.autoscroll::-webkit-scrollbar{display:none}
+
+/* rows */
+.card{width:auto;min-height:0;background:transparent;border:0;padding:10px 2px;display:block;color:inherit;text-decoration:none}
+a.card:active{background:rgba(255,255,255,.05)}
+.ncard{border-top:1px solid var(--line);border-radius:0;padding:9px 2px}
+.ncard b{display:block;font:400 15px/1.4 var(--body)}
+.ncard:hover b,.ncard:active b{color:var(--copper2)}
+.ncard small{display:block;margin-top:2px;font:500 11.5px/1.4 var(--mono);color:var(--muted)}
+.mcard{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);border-radius:0;padding:12px 2px}
+.mcard .when{flex:0 0 96px;font:500 14px/1 var(--mono);color:var(--copper2)}
+.mcard b{flex:1 1 auto;min-width:0;font:600 15px/1.3 var(--body)}
+.mcard small{flex:0 0 auto;color:var(--muted);font-size:13px}
+.tcard{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);border-radius:0;padding:10px 2px;color:inherit;text-decoration:none}
+.tcard .prio{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.tcard .prio.p1{background:var(--crit)} .tcard .prio.p2{background:var(--warn)} .tcard .prio.p3{background:var(--amber)} .tcard .prio.p4{background:var(--good)}
+.tcard b{flex:1 1 auto;min-width:0;font:400 15px/1.4 var(--body)}
+.tcard small{flex:0 0 auto;font:500 11.5px/1.4 var(--mono);color:var(--muted)}
+a.tcard:hover b,a.tcard:active b{color:var(--copper2)}
+.gcard{border-top:1px solid var(--line);border-radius:0;padding:10px 2px}
+.gcard b{display:block;font:500 15px/1.45 var(--body)}
+.card.err{background:rgba(232,114,74,.08);border:1px solid rgba(232,114,74,.5);border-radius:12px;padding:10px 12px}
+.card.err b{color:#FFB39A}
+
+/* buttons - Hemvy pills */
+.join{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.06) 40%,rgba(0,0,0,.10)),linear-gradient(180deg,var(--copper2),var(--copper));border:1px solid rgba(255,255,255,.4);border-top-color:rgba(255,255,255,.65);color:#1B1206;font:700 15px/1 var(--head);backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -12px 20px rgba(110,55,10,.28),0 10px 26px rgba(2,8,20,.45)}
+.join:active{filter:brightness(1.18)}
+.join:disabled{opacity:.45;box-shadow:none;cursor:default}
+.ghost{padding:10px 18px;border-radius:999px;background:transparent;border:1px solid rgba(227,178,122,.5);color:var(--copper2);font:600 13px/1 var(--head);white-space:nowrap}
+.ghost:active{background:rgba(227,178,122,.12)}
+/* liquid glass sheen on ALL buttons (v1.25 style, restored in v1.38) */
+.gear,.ghost,.appbtn{
+  background:linear-gradient(165deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 42%,rgba(10,27,57,.38));
+  border:1px solid rgba(255,255,255,.26);
+  border-top-color:rgba(255,255,255,.5);
+  backdrop-filter:blur(28px) saturate(1.6);
+  -webkit-backdrop-filter:blur(28px) saturate(1.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -10px 18px rgba(255,255,255,.05),0 10px 26px rgba(2,8,20,.45);
+}
+.gear:active,.ghost:active,.appbtn:active{filter:brightness(1.18)}
+.motto{font:500 italic 18px/1 var(--serif);color:var(--gold);white-space:nowrap}
+
+/* apps bar */
+.appsbar{flex:0 0 auto;padding:10px 16px}
+.hscroll{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 6px}
+.hscroll::-webkit-scrollbar{height:8px}
+.hscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+.appbtn{flex:1 1 auto;min-width:140px;max-width:220px;padding:13px 18px;border-radius:999px;border:1px solid rgba(227,178,122,.5);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--text);font:600 14px/1 var(--head)}
+.appbtn:hover{border-color:var(--copper2);color:var(--copper2)}
+.appbtn:active{transform:scale(.97)}
+
+/* ticker */
+.tickerbar{flex:0 0 auto;padding:8px 0;overflow:hidden;border-radius:999px}
+.ticker{display:inline-flex;gap:34px;white-space:nowrap;padding-left:18px;animation:tickmove 45s linear infinite;will-change:transform}
+@keyframes tickmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tk{font:500 13.5px/1 var(--mono);color:var(--text)}
+.tk b{color:var(--amber);font-weight:600;margin-right:6px}
+.tk i{font-style:normal;margin-left:6px}
+.tk .up{color:var(--good)}
+.tk .down{color:var(--crit)}
+
+/* dialogs + toast */
+dialog{background:rgba(12,24,48,.94);color:var(--text);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 18px 50px rgba(3,8,20,.5);padding:20px;max-width:440px;width:calc(100vw - 40px)}
+dialog::backdrop{background:rgba(4,10,24,.6)}
+dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);font-size:15px}
+.pick input{width:20px;height:20px;accent-color:var(--copper)}
+.dlgbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+#pinIn{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:400 16px/1.3 var(--body)}
+#pinIn:focus{outline:none;border-color:var(--copper2);box-shadow:0 0 0 3px rgba(227,178,122,.18)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:9;padding:12px 18px;border-radius:999px;background:rgba(12,24,48,.92);border:1px solid var(--line);font-size:14px;pointer-events:none;transition:opacity .2s,transform .2s;max-width:80vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* touch (the TV touchscreen) */
+@media (pointer:coarse){
+  body{font-size:16px;gap:16px;padding:18px 22px 12px}
+  .clock{font-size:34px}
+  .join{padding:15px 30px;font-size:16px}
+  .ghost{padding:12px 20px;font-size:14px}
+  .appbtn{min-width:150px;padding:15px 20px;font-size:15px}
+  .tabbtn{padding:14px 18px;font-size:15px}
+  .gear{width:48px;height:48px;font-size:22px}
+  .ncard b{font-size:16px}
+  .mcard b{font-size:16px}
+  .tk{font-size:15px}
+  #errBar{top:92px;font-size:16px}
+}
+@media (max-height:660px),(max-width:900px){ body{overflow:auto;height:auto;min-height:100dvh} .split{grid-template-rows:1fr} }
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <svg viewBox="0 0 1440 420" preserveAspectRatio="none">
+    <path d="M0 250 C180 190 320 230 470 200 S760 150 930 190 1230 170 1440 210 V420 H0Z" fill="#1E3358" opacity=".85"/>
+    <path d="M0 300 C220 260 380 290 560 270 S880 240 1060 275 1300 262 1440 280 V420 H0Z" fill="#152A4C"/>
+    <path d="M0 350 C260 330 520 352 760 338 S1180 326 1440 344 V420 H0Z" fill="#0D2043"/>
+  </svg>
+  <div class="photo" id="bg"></div><div class="scrim"></div>
+</div>
+<p class="credit" id="bgCredit" hidden></p>
+<header class="top">
+  <div class="brand">
+    <span class="tile"><img src="/favicon.svg" width="26" height="26" alt="Putte logo"></span>
+    <div><b>PUTTE<span>.</span></b><small>MEETING ROOM</small></div>
+  </div>
+  <div class="roomname"><span id="roomName">The Bar</span><span id="roomDetail"></span></div>
+  <span class="tag" id="verTag" hidden></span>
+  <div class="spacer"></div>
+  <div class="pill" title="Connection to the bar PC"><i class="dot warn" id="connDot"></i><span>bar PC</span></div>
+  <div class="clockbox"><div class="clock" id="clock">--:--</div><small class="dateline" id="dateLine"></small></div>
+  <div class="hbtns">
+    <button class="gear" id="refreshBtn" type="button" aria-label="Refresh">⟳</button>
+    <button class="gear" id="gearBtn" type="button" aria-label="Windows Settings on the bar PC">⚙</button>
+  </div>
+</header>
+
+<div id="errBar" hidden role="alert">
+  <span class="dot crit"></span>
+  <span id="errMsg"></span>
+  <button class="ghost" id="errPin" type="button" hidden>Enter PIN</button>
+  <button class="join slim" id="errRetry" type="button">Retry</button>
+</div>
+
+<main class="page">
+  <nav class="tabbar glass" aria-label="Views">
+    <button class="tabbtn on" type="button" data-tab="meetings" role="tab" aria-selected="true">Meetings</button>
+    <button class="tabbtn" type="button" data-tab="news" role="tab" aria-selected="false">News</button>
+    <button class="tabbtn" type="button" data-tab="tasks" role="tab" aria-selected="false">Todoist &amp; Goals</button>
+  </nav>
+
+  <section class="glass colsec tabpanel on" id="panel-meetings" aria-label="Meetings today">
+    <div class="rowhead"><h2>Meetings today</h2><span class="tag" id="meetTag" hidden></span></div>
+    <div class="vlist" id="meetList"></div>
+  </section>
+
+  <section class="glass colsec tabpanel" id="panel-news" aria-label="News">
+    <div class="rowhead"><h2>News</h2><span class="tag" id="newsTag" hidden></span></div>
+    <div class="vlist" id="newsList"></div>
+  </section>
+
+  <section class="glass colsec tabpanel" id="panel-tasks" aria-label="Todoist and goals">
+    <div class="split">
+      <div class="subsec">
+        <div class="rowhead"><h2>Todoist</h2><span class="tag" id="todoTag" hidden></span></div>
+        <div class="vlist" id="todoList"></div>
+      </div>
+      <div class="subsec">
+        <div class="rowhead"><h2>My goals</h2><span class="tag" id="goalsTag" hidden></span></div>
+        <div class="vlist" id="goalsList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="glass appsbar" aria-label="Apps">
+  <div class="rowhead"><h2>Apps</h2><button class="ghost" id="appsEdit" type="button">Customize</button><span class="motto" style="margin-left:auto">Alltid startklar</span></div>
+  <div class="hscroll" id="appsList"></div>
+</footer>
+
+<div class="glass tickerbar" aria-label="Stock ticker"><div class="ticker" id="tickerTrack"></div></div>
+
+<dialog id="pinDlg">
+  <h3>Putte PIN</h3>
+  <p style="color:var(--muted);font-size:14px;margin:0 0 10px">Enter the PIN from kastrup.env to connect this screen to the bar PC.</p>
+  <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--navy);color:var(--text);font-size:18px">
+  <div class="dlgbtns"><button class="join" id="pinOk" type="button" style="min-height:52px">Connect</button></div>
+</dialog>
+<dialog id="appPick">
+  <h3>Apps on this page</h3>
+  <div id="pickList"></div>
+  <div class="dlgbtns">
+    <button class="ghost" id="pickCancel" type="button">Cancel</button>
+    <button class="join" id="pickSave" type="button" style="min-height:52px">Save</button>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var PAGE_VERSION = "1.42"; /* TV auto-reloads when the server version differs */
+var pin = ""; try { pin = localStorage.getItem("kastrup-pin") || ""; } catch (e) {}
+
+function askPin(){
+  var dlg = $("pinDlg");
+  if (dlg.open) return;
+  $("pinIn").value = "";
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+}
+function pinOk(){
+  pin = $("pinIn").value.trim();
+  try { localStorage.setItem("kastrup-pin", pin); } catch (e) {}
+  $("pinDlg").close();
+  loadNews(); loadMeetings(); loadApps(); loadBackground();
+}
+
+/* ---------- PERMANENT error handling: errBar + connDot are always in the DOM ---------- */
+var errFlags = { state:false, news:false, meetings:false, apps:false, todoist:false, goals:false };
+function renderErr(){
+  var any = errFlags.state || errFlags.news || errFlags.meetings || errFlags.apps || errFlags.todoist || errFlags.goals;
+  $("errBar").hidden = !any;
+  $("connDot").className = "dot " + (any ? "crit" : "ok");
+}
+function showErr(part, e){
+  errFlags[part] = true;
+  $("errMsg").textContent = e && e.pin ? "PIN required to reach the bar PC" : ("Cannot reach the bar PC - " + part + " failed");
+  $("errPin").hidden = !(e && e.pin);
+  renderErr();
+}
+function clearErr(part){ errFlags[part] = false; renderErr(); }
+$("errRetry").addEventListener("click", function(){ loadAll(); });
+$("errPin").addEventListener("click", function(){ askPin(); });
+window.addEventListener("offline", function(){ showErr("news", null); $("errMsg").textContent = "This screen is offline"; });
+window.addEventListener("online", function(){ loadAll(); });
+/* auto-retry every 20 s while the error bar is visible */
+setInterval(function(){ if (!$("errBar").hidden) loadAll(); }, 20000);
+
+var SLOW = { "/api/join": 30000, "/api/launch": 30000, "/api/ms365/signin": 25000 };
+function api(path, body){
+  if (window.__PUTTE_API__) return Promise.resolve(window.__PUTTE_API__(path, body));
+  var opt = { method: body === undefined ? "GET" : "POST", headers: { "X-Putte-Pin": pin } };
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  var ctl = window.AbortController ? new AbortController() : null, timer = null;
+  if (ctl) { opt.signal = ctl.signal; timer = setTimeout(function(){ ctl.abort(); }, SLOW[path] || 15000); }
+  return fetch(path, opt).then(function(r){
+    return r.text().then(function(txt){
+      var d;
+      try { d = txt ? JSON.parse(txt) : {}; }
+      catch (e) { d = { ok: false, error: { code: "bad_answer", message: "unreadable answer" } }; }
+      if (r.status === 401 && d.error && d.error.code === "pin") { askPin(); var pe = new Error("pin"); pe.pin = true; throw pe; }
+      return d;
+    });
+  }).finally(function(){ if (timer) clearTimeout(timer); });
+}
+
+var toastT;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+}
+function hm(ts){ var d = new Date(ts); return ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
+
+/* ---------- clock + room name ---------- */
+function tick(){ var d = new Date(); $("clock").textContent = ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); var dl = $("dateLine"); if (dl) { try { dl.textContent = d.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" }); } catch (e) { dl.textContent = d.toDateString().slice(0, 10); } } }
+setInterval(tick, 10000); tick();
+function checkServerVersion(d){
+  if (d && d.room) { $("roomName").textContent = d.room; if (d.detail) $("roomDetail").textContent = d.detail; }
+  if (d && d.version) { var v = $("verTag"); v.hidden = false; v.textContent = "v" + d.version; if (d.version !== PAGE_VERSION) { location.reload(); return true; } }
+  return false;
+}
+api("/api/state").then(function(d){ clearErr("state"); checkServerVersion(d); }).catch(function(e){ showErr("state", e); });
+/* the TV browser keeps the old page in memory after a server restart: poll the server version and reload by itself */
+setInterval(function(){ api("/api/state").then(function(d){ checkServerVersion(d); }).catch(function(){}); }, 30000);
+
+/* ---------- Unsplash background ---------- */
+var FALLBACK_BG = "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1600&q=80&auto=format&fit=crop";
+function setBg(url){ var b = $("bg"); b.style.backgroundImage = "url('" + url + "')"; b.classList.add("on"); var sc = document.querySelector(".scene"); if (sc) sc.classList.add("photo-on"); }
+function loadBackground(){
+  return api("/api/background").then(function(d){
+    var s = (d && d.scenes) ? (d.scenes[d.scene] || d.scenes[Object.keys(d.scenes)[0]]) : null;
+    if (!s || !s.url) { setBg(FALLBACK_BG); return; }
+    setBg(s.url);
+    var cr = $("bgCredit");
+    if (s.photographer) {
+      cr.hidden = false; cr.innerHTML = "";
+      cr.appendChild(document.createTextNode("Photo "));
+      var a = document.createElement("a"); a.href = s.photographer_url || s.photo_url || "#";
+      a.target = "_blank"; a.rel = "noopener"; a.textContent = s.photographer; cr.appendChild(a);
+    }
+  }).catch(function(){ setBg(FALLBACK_BG); });
+}
+
+/* ---------- bottom stock ticker ---------- */
+var TICKER_SYMBOLS = ["^OMXSPI","^GSPC","^DJI","^IXIC","AAPL","MSFT","NVDA","AMZN","TSLA","META","GOOGL","AMD","EURSEK=X","USDSEK=X"];
+var tickerTimer;
+function tickerFetch(){
+  if (window.__TICKER_DATA__) return Promise.resolve(window.__TICKER_DATA__);
+  /* primary: the bar PC fetches Yahoo itself (GET /api/ticker, cached 60 s server-side) -
+     a browser User-Agent is what Yahoo usually demands, and the bar PC has internet */
+  return api("/api/ticker").then(function(d){
+    if (d && d.quoteResponse) return d;
+    throw new Error("no ticker from the bar PC");
+  }).catch(function(){
+    /* fallback: direct client-side fetch */
+    if (typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+    var u = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + encodeURIComponent(TICKER_SYMBOLS.join(",")) + "&fields=symbol,regularMarketPrice,regularMarketChangePercent";
+    var ctl = window.AbortController ? new AbortController() : null, tm = null;
+    var opt = { headers: { "Accept": "application/json" } };
+    if (ctl) { opt.signal = ctl.signal; tm = setTimeout(function(){ ctl.abort(); }, 9000); }
+    return fetch(u, opt).then(function(r){ return r.json(); }).finally(function(){ if (tm) clearTimeout(tm); });
+  });
+}
+function renderTicker(data){
+  var el = $("tickerTrack"); if (!el) return;
+  var list = (data && data.quoteResponse && data.quoteResponse.result) || [];
+  if (!list.length) { el.innerHTML = '<span class="tk"><b>Ticker</b> quotes unavailable right now</span>'; return; }
+  var html = "";
+  list.forEach(function(q){
+    var chg = q.regularMarketChangePercent, cls = chg == null ? "" : (chg >= 0 ? "up" : "down");
+    var sign = chg == null ? "" : (chg >= 0 ? "+" : "");
+    html += '<span class="tk"><b>' + (q.symbol || "?") + '</b>' + (q.regularMarketPrice != null ? q.regularMarketPrice.toFixed(2) : "-") + (chg != null ? '<i class="' + cls + '">' + sign + chg.toFixed(2) + "%</i>" : "") + "</span>";
+  });
+  el.innerHTML = html + html; /* duplicated for a seamless loop */
+}
+function loadTicker(){
+  clearTimeout(tickerTimer); tickerTimer = setTimeout(loadTicker, 60000);
+  return tickerFetch().then(renderTicker).catch(function(){ renderTicker(null); });
+}
+
+/* ---------- tabs: Meetings / News / Todoist & Goals ---------- */
+var TAB_IDS = ["meetings", "news", "tasks"];
+function selectTab(id){
+  if (TAB_IDS.indexOf(id) < 0) id = "meetings";
+  TAB_IDS.forEach(function(t){
+    var b = document.querySelector('.tabbtn[data-tab="' + t + '"]');
+    var p = $("panel-" + t);
+    if (b) { b.classList.toggle("on", t === id); b.setAttribute("aria-selected", t === id ? "true" : "false"); }
+    if (p) p.classList.toggle("on", t === id);
+  });
+  try { localStorage.setItem("putte-tab", id); } catch (e) {}
+}
+Array.prototype.forEach.call(document.querySelectorAll(".tabbtn"), function(b){
+  b.addEventListener("click", function(){ selectTab(b.getAttribute("data-tab")); });
+});
+(function(){
+  var saved = ""; try { saved = localStorage.getItem("putte-tab") || ""; } catch (e) {}
+  selectTab(saved);
+})();
+
+/* ---------- row 1: news (one horizontal row) ---------- */
+var newsTimer, newsAuto;
+function stopNewsAuto(){ if (newsAuto) { clearInterval(newsAuto); newsAuto = null; } }
+function loadNews(){
+  clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 300000);
+  return api("/api/news").then(function(d){
+    clearErr("news");
+    var feeds = (d && d.feeds) || [], all = [];
+    feeds.forEach(function(f){ (f.items || []).forEach(function(it){ all.push({ title: it.title, link: it.link, published: it.published, feed: f.name }); }); });
+    all.sort(function(a,b){ return (b.published || 0) - (a.published || 0); });
+    var el = $("newsList"); el.innerHTML = ""; stopNewsAuto();
+    if (!all.length) {
+      el.innerHTML = '<div class="card ncard"><b>No headlines right now.</b><small>Reuters Business · CIO.com</small></div>';
+    } else {
+      var shown = all.slice(0, 18);
+      var build = function(it){
+        var a = document.createElement("a"); a.className = "card ncard";
+        a.href = it.link || "#"; a.target = "_blank"; a.rel = "noopener";
+        var b = document.createElement("b"); b.textContent = it.title; a.appendChild(b);
+        var s = document.createElement("small"); s.textContent = (it.feed || "News") + (it.published ? " · " + hm(it.published * 1000) : ""); a.appendChild(s);
+        return a;
+      };
+      shown.forEach(function(it){ el.appendChild(build(it)); });
+      /* TV has no scrollbar: when the list is taller than the column, scroll it slowly
+         top->bottom and loop (JS scrollTop, NO transform on the flex item) so every
+         headline stays readable and nothing overlaps. */
+      stopNewsAuto();
+      if (el.scrollHeight > el.clientHeight + 8) {
+        el.classList.add("autoscroll");
+        var pos = 0, hold = 0;
+        newsAuto = setInterval(function(){
+          if (!el.isConnected) { stopNewsAuto(); return; }
+          var max = el.scrollHeight - el.clientHeight;
+          if (pos >= max) { hold++; if (hold >= 30) { pos = 0; hold = 0; } } else { pos += 1; hold = 0; }
+          el.scrollTop = pos;
+        }, 40);
+      } else {
+        el.classList.remove("autoscroll");
+      }
+    }
+    var tag = $("newsTag"); tag.hidden = false; tag.textContent = all.length + " headlines";
+  }).catch(function(e){
+    showErr("news", e);
+    $("newsList").innerHTML = '<div class="card ncard err"><b>News unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
+}
+
+/* ---------- row 2: meetings, one Join button each ---------- */
+var meetTimer;
+function joinable(m){ return !m.allDay && (m.joinUrl || m.demo) && new Date(m.end) > new Date(); }
+function loadMeetings(){
+  clearTimeout(meetTimer); meetTimer = setTimeout(loadMeetings, 60000);
+  return api("/api/meetings").then(function(d){
+    clearErr("meetings");
+    var now = new Date();
+    var items = ((d && d.items) || []).filter(function(m){ return !m.allDay; })
+      .sort(function(a,b){ return new Date(a.start) - new Date(b.start); });
+    var el = $("meetList"); el.innerHTML = "";
+    var live = 0;
+    if (!items.length) {
+      var c = document.createElement("div"); c.className = "card mcard";
+      var w = document.createElement("span"); w.className = "when"; w.textContent = "Calendar"; c.appendChild(w);
+      var b = document.createElement("b"), sm = document.createElement("small");
+      var src = d && d.source, err = d && (d.error || (d.ok === false ? { code: "failed", message: "request failed" } : null));
+      var needConnect = !!err || src === "signin" || src === "none";
+      if (err) {
+        c.className = "card mcard err";
+        b.textContent = "Calendar not available";
+        sm.textContent = (err && (err.message || err.code)) || "error";
+      } else if (src === "signin" || src === "none") {
+        b.textContent = "No meetings loaded";
+        sm.textContent = "Connect Microsoft 365 to show today's meetings";
+      } else {
+        b.textContent = "No more meetings today"; sm.textContent = "Enjoy the quiet.";
+      }
+      if (needConnect) {
+        var cb = document.createElement("button"); cb.className = "ghost"; cb.type = "button"; cb.textContent = "Connect Microsoft 365";
+        cb.addEventListener("click", function(){
+          api("/api/ms365/signin", {}).then(function(r){ if (r && r.pending) window.location.href = r.pending; })
+            .catch(function(){ toast("Could not start Microsoft sign-in"); });
+        });
+        c.appendChild(cb);
+      }
+      c.appendChild(b); c.appendChild(sm); el.appendChild(c);
+    }
+    items.forEach(function(m){
+      var s = new Date(m.start), e = new Date(m.end), nowish = s <= now && e > now; if (nowish) live++;
+      var c = document.createElement("div"); c.className = "card mcard";
+      var w = document.createElement("span"); w.className = "when";
+      w.textContent = hm(s) + "–" + hm(e) + (nowish ? " · now" : ""); c.appendChild(w);
+      var b = document.createElement("b"); b.textContent = m.title || "Meeting"; c.appendChild(b);
+      if (m.who) { var sm = document.createElement("small"); sm.textContent = m.who; c.appendChild(sm); }
+      if (joinable(m)) {
+        var j = document.createElement("button"); j.className = "join"; j.type = "button"; j.textContent = "Join";
+        j.addEventListener("click", function(){ join(m, j); });
+        c.appendChild(j);
+      } else if (e > now) {
+        var sm2 = document.createElement("small"); sm2.textContent = "No Teams link on this meeting"; c.appendChild(sm2);
+      }
+      el.appendChild(c);
+    });
+    var tag = $("meetTag");
+    if (live) { tag.hidden = false; tag.textContent = live + " live now"; } else if (items.length) { tag.hidden = false; tag.textContent = items.length + " today"; } else { tag.hidden = true; }
+  }).catch(function(e){
+    showErr("meetings", e);
+    $("meetList").innerHTML = '<div class="card mcard err"><span class="when">Calendar</span><b>Calendar unavailable</b><small>' + (e && e.pin ? "PIN required - enter it in the PIN dialog" : "could not reach the bar PC") + '</small></div>';
+  });
+}
+function join(m, btn){
+  if (btn) { btn.disabled = true; setTimeout(function(){ btn.disabled = false; }, 3000); }
+  /* No browser tab here: /api/join makes the bar PC open the msteams:// deep link directly,
+     so the meeting goes straight into the Teams app - no "open Teams or web?" question. */
+  api("/api/join", { id: m.id }).then(function(){
+    toast("Opening \u201C" + (m.title || "meeting") + "\u201D in Teams\u2026");
+  }).catch(function(){
+    toast("Could not join \u2014 check the calendar connection");
+  });
+}
+
+/* ---------- tab 3: Todoist tasks + goals from the Word document ---------- */
+var todoTimer, goalsTimer;
+function loadTodoist(){
+  clearTimeout(todoTimer); todoTimer = setTimeout(loadTodoist, 120000);
+  return api("/api/todoist").then(function(d){
+    clearErr("todoist");
+    var el = $("todoList"); el.innerHTML = "";
+    var tasks = (d && d.tasks) || [];
+    if (d && d.configured === false) {
+      el.innerHTML = '<div class="card ncard"><b>Todoist not connected</b><small>' + ((d.error && d.error.message) || "set TODOIST_API_TOKEN") + '</small></div>';
+    } else if (!tasks.length) {
+      el.innerHTML = '<div class="card ncard"><b>No open tasks.</b><small>Todoist</small></div>';
+    } else {
+      tasks.forEach(function(t){
+        var a = document.createElement("a"); a.className = "tcard";
+        a.href = t.url || "https://app.todoist.com/"; a.target = "_blank"; a.rel = "noopener";
+        var pr = document.createElement("span"); pr.className = "prio p" + (t.priority || 4); a.appendChild(pr);
+        var b = document.createElement("b"); b.textContent = t.content || "Task"; a.appendChild(b);
+        if (t.due) { var s = document.createElement("small"); s.textContent = t.due; a.appendChild(s); }
+        el.appendChild(a);
+      });
+    }
+    var tag = $("todoTag");
+    if (tasks.length) { tag.hidden = false; tag.textContent = tasks.length + " open"; } else { tag.hidden = true; }
+  }).catch(function(e){
+    showErr("todoist", e);
+    $("todoList").innerHTML = '<div class="card ncard err"><b>Todoist unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
+}
+function loadGoals(){
+  clearTimeout(goalsTimer); goalsTimer = setTimeout(loadGoals, 120000);
+  return api("/api/goals").then(function(d){
+    clearErr("goals");
+    var el = $("goalsList"); el.innerHTML = "";
+    var goals = (d && d.goals) || [];
+    if (d && d.configured === false) {
+      el.innerHTML = '<div class="card ncard"><b>No goals document yet</b><small>' + ((d.error && d.error.message) || "") + '</small></div>';
+    } else if (!goals.length) {
+      el.innerHTML = '<div class="card ncard"><b>No goals written.</b><small>' + (d.source || "goals.docx") + '</small></div>';
+    } else {
+      goals.forEach(function(g){
+        var c = document.createElement("div"); c.className = "card gcard";
+        var b = document.createElement("b"); b.textContent = g; c.appendChild(b);
+        el.appendChild(c);
+      });
+    }
+    var tag = $("goalsTag");
+    if (goals.length) { tag.hidden = false; tag.textContent = goals.length + " goals · " + (d.source || ""); } else { tag.hidden = true; }
+  }).catch(function(e){
+    showErr("goals", e);
+    $("goalsList").innerHTML = '<div class="card ncard err"><b>Goals unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
+}
+
+/* ---------- bottom row: local app buttons ---------- */
+var ALL_APPS = [], APPS_ERR = false;
+function selectedIds(){
+  try { var s = JSON.parse(localStorage.getItem("putte-apps") || "null"); if (s && s.length) return s; } catch (e) {}
+  return ALL_APPS.map(function(a){ return a.id; });
+}
+function renderApps(){
+  var el = $("appsList"); el.innerHTML = "";
+  var sel = selectedIds();
+  var apps = ALL_APPS.filter(function(a){ return sel.indexOf(a.id) >= 0; });
+  if (!apps.length) {
+    el.innerHTML = '<div class="card" style="width:auto"><b>No apps chosen</b><small>Tap Customize to pick apps.</small></div>';
+    return;
+  }
+  apps.forEach(function(a){
+    var b = document.createElement("button"); b.type = "button"; b.className = "appbtn"; b.textContent = a.name;
+    b.addEventListener("click", function(){
+      api("/api/launch", { id: a.id }).then(function(r){
+        toast("Opening " + ((r && r.name) || a.name) + " on the bar PC\u2026");
+      }).catch(function(){ toast("Could not open " + a.name); });
+    });
+    el.appendChild(b);
+  });
+}
+function loadApps(){
+  return api("/api/apps").then(function(d){
+    clearErr("apps");
+    ALL_APPS = (d && d.apps) || [];
+    APPS_ERR = false;
+    renderApps();
+  }).catch(function(e){
+    APPS_ERR = true;
+    showErr("apps", e);
+    $("appsList").innerHTML = '<div class="card err" style="width:auto"><b>Apps unavailable</b><small>' + (e && e.pin ? "PIN required" : "could not reach the bar PC") + '</small></div>';
+  });
+}
+function openPick(){
+  var dlg = $("appPick"), list = $("pickList"); list.innerHTML = "";
+  var sel = selectedIds();
+  ALL_APPS.forEach(function(a){
+    var lab = document.createElement("label"); lab.className = "pick";
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = sel.indexOf(a.id) >= 0; cb.dataset.id = a.id;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + a.name));
+    list.appendChild(lab);
+  });
+  if (!ALL_APPS.length) list.innerHTML = APPS_ERR ? '<div class="pick">Apps could not be loaded from the bar PC (PIN or connection).</div>' : '<div class="pick">No apps configured (KASTRUP_APPS).</div>';
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+}
+$("pinOk").addEventListener("click", pinOk);
+$("pinIn").addEventListener("keydown", function(e){ if (e.key === "Enter") pinOk(); });
+$("refreshBtn").addEventListener("click", function(){
+  loadAll(); toast("Refreshed");
+});
+$("gearBtn").addEventListener("click", function(){
+  api("/api/windows-settings", {}).then(function(){
+    toast("Opening Windows Settings on the bar PC\u2026");
+  }).catch(function(){ toast("Could not open Windows Settings"); });
+});
+$("appsEdit").addEventListener("click", openPick);
+$("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
+$("pickSave").addEventListener("click", function(){
+  var ids = [];
+  Array.prototype.forEach.call($("pickList").querySelectorAll("input:checked"), function(cb){ ids.push(cb.dataset.id); });
+  try { localStorage.setItem("putte-apps", JSON.stringify(ids)); } catch (e) {}
+  $("appPick").close(); renderApps(); toast(ids.length + " apps on the page");
+});
+
+/* ---------- start ---------- */
+function loadAll(){ loadNews(); loadMeetings(); loadApps(); loadBackground(); loadTicker(); loadTodoist(); loadGoals(); }
+loadAll();
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden) { loadNews(); loadMeetings(); loadTodoist(); loadGoals(); }
+});
+})();
+</script>
+</body>
+</html>

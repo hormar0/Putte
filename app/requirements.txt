@@ -1,0 +1,5 @@
+# Only needed for the bar by the TV (Windows/Linux). The tablet version needs nothing beyond Python.
+playwright>=1.45
+cryptography>=42
+pycaw>=20240210; sys_platform == "win32"
+comtypes>=1.2; sys_platform == "win32"
