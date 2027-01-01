@@ -1,18 +1,35 @@
-# CodeRabbit configuration — auto full review on every pull request.
-# No GitHub Actions workflow needed: CodeRabbit reads this file from the
-# PR branch / default branch and reviews each PR automatically.
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
-version: 2
-
+language: "en-US"
 reviews:
+  profile: "chill"
+  high_level_summary: true
+  poem: false
   auto_review:
     enabled: true
-  # Ask for a full review (not just a summary) on every PR.
-  instructions: >
-    Perform a full review of every pull request: correctness, security,
-    error handling, and style. Post actionable findings with file:line
-    references and suggestions.
-  # Keep reviews focused on real code changes.
+    drafts: false
+    # Required because PRs merge into putte-news, not GitHub's default branch (main)
+    base_branches:
+      - "^putte-news$"
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 2
+  # Keep reviews focused on code (MEMORY.md is already covered by !**/*.md)
   path_filters:
     - "!**/*.md"
-    - "!**/MEMORY.md"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Perform a full review: correctness, security, error handling, and style.
+        Post actionable findings with file:line references and concrete fixes.
+    - path: "app/*.py"
+      instructions: |
+        Keep Python 3.8+ compatibility (no Python 3.10+ `X | Y` unions or `match`).
+        Do not rename `app/kastrup.py`, `KASTRUP_URL`, or `KASTRUP_PORT` (shared with Hemvy).
+    - path: "**/*.sh"
+      instructions: |
+        Check quoting, `set -euo pipefail`, PID-file shutdown instead of `pkill -f`,
+        and `chmod 600` on `putte.env`. Tablet scripts target Termux on Android.
+    - path: "**/*.ps1"
+      instructions: |
+        Check `$ErrorActionPreference = "Stop"`, scoped `Unblock-File`, NTFS ACLs on
+        `putte.env`, firewall rules limited to Private + LocalSubnet, and upgrade
+        preservation of `putte.env`, `kastrup.env`, `kastrup.env.bak`, and `data/`.
