@@ -163,10 +163,11 @@ a.tcard:hover b,a.tcard:active b{color:var(--copper2)}
 .motto{font:500 italic 18px/1 var(--serif);color:var(--gold);white-space:nowrap}
 
 /* apps bar */
-.appsbar{flex:0 0 auto;padding:10px 16px}
-.hscroll{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 6px}
-.hscroll::-webkit-scrollbar{height:8px}
-.hscroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+/* hamburger apps menu, anchored under the header buttons */
+.menupanel{position:fixed;top:78px;right:22px;z-index:30;width:min(340px,calc(100vw - 44px));padding:12px 14px}
+.menupanel[hidden]{display:none}
+.menulist{display:flex;flex-direction:column;gap:8px;max-height:52dvh;overflow-y:auto}
+.menupanel .appbtn{display:block;width:100%;max-width:none;min-width:0;flex:none;text-align:left;border-radius:14px}
 .appbtn{flex:1 1 auto;min-width:140px;max-width:220px;padding:13px 18px;border-radius:999px;border:1px solid rgba(227,178,122,.5);background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--text);font:600 14px/1 var(--head)}
 .appbtn:hover{border-color:var(--copper2);color:var(--copper2)}
 .appbtn:active{transform:scale(.97)}
@@ -231,6 +232,7 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
   <div class="spacer"></div>
   <div class="clockbox"><div class="clock" id="clock">--:--</div><small class="dateline" id="dateLine"></small></div>
   <div class="hbtns">
+    <button class="gear" id="menuBtn" type="button" aria-label="Apps menu" aria-expanded="false" aria-controls="menuPanel">☰</button>
     <button class="gear" id="refreshBtn" type="button" aria-label="Refresh">⟳</button>
     <button class="gear" id="gearBtn" type="button" aria-label="Windows Settings on the bar PC">⚙</button>
   </div>
@@ -274,10 +276,10 @@ dialog h3{margin:0 0 12px;font:700 19px/1.2 var(--head)}
   </section>
 </main>
 
-<footer class="glass appsbar" aria-label="Apps">
-  <div class="rowhead"><h2>Apps</h2><span class="motto" style="margin-left:auto">Alltid startklar</span></div>
-  <div class="hscroll" id="appsList"></div>
-</footer>
+<div class="glass menupanel" id="menuPanel" hidden>
+  <div class="rowhead"><h2>Apps</h2><span class="motto" style="margin-left:auto">Alltid startklar</span><button class="ghost" id="appsEdit" type="button">Customize</button></div>
+  <div class="menulist" id="appsList"></div>
+</div>
 
 <div class="glass tickerbar" aria-label="Stock ticker"><div class="ticker" id="tickerTrack"></div></div>
 
@@ -634,6 +636,7 @@ function renderApps(){
   apps.forEach(function(a){
     var b = document.createElement("button"); b.type = "button"; b.className = "appbtn"; b.textContent = a.name;
     b.addEventListener("click", function(){
+      closeMenu();
       api("/api/launch", { id: a.id }).then(function(r){
         toast("Opening " + ((r && r.name) || a.name) + " on the bar PC\u2026");
       }).catch(function(){ toast("Could not open " + a.name); });
@@ -675,6 +678,18 @@ $("gearBtn").addEventListener("click", function(){
     toast("Opening Windows Settings on the bar PC\u2026");
   }).catch(function(){ toast("Could not open Windows Settings"); });
 });
+/* hamburger menu */
+function closeMenu(){ $("menuPanel").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false"); }
+$("menuBtn").addEventListener("click", function(){
+  var open = $("menuPanel").hidden;
+  $("menuPanel").hidden = !open;
+  $("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
+});
+document.addEventListener("click", function(e){
+  if (!$("menuPanel").hidden && !$("menuPanel").contains(e.target) && !$("menuBtn").contains(e.target)) closeMenu();
+});
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeMenu(); });
+$("appsEdit").addEventListener("click", function(){ closeMenu(); openPick(); });
 $("pickCancel").addEventListener("click", function(){ $("appPick").close(); });
 $("pickSave").addEventListener("click", function(){
   var ids = [];
